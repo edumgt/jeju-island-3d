@@ -194,6 +194,33 @@
       defaultCamDistance: 168,
       customDefaults: { latMin: 36.835, latMax: 37.065, latPlaceholder: '36.9916', lngMin: 127.940, lngMax: 128.500, lngPlaceholder: '128.3432' },
       presets: window.DANYANG_PRESETS || []
+    },
+    byeonsan: {
+      id: 'byeonsan',
+      name: '변산반도 국립공원',
+      subTitle: '채석강·내소사·직소폭포',
+      brandTitle: 'BYEONSAN PARK',
+      brandSub: '전북 부안 변산반도 국립공원 3D 지도',
+      brandMark: 'B',
+      brandColor: '#15803d',
+      storageKey: 'byeonsan-studio-plan-v1',
+      sidebarEyebrow: 'BYEONSANBANDO NATIONAL PARK',
+      sidebarTitle: '채석강과 내소사,<br>변산반도를 입체 탐험하세요.',
+      sidebarDesc: '층층이 쌓인 채석강·적벽강 해식절벽과 서해 낙조의 솔섬, 천년고찰 내소사 전나무 숲길, 직소폭포·부안호, 새만금 방조제 남단까지 정밀 3D로 구현했습니다.',
+      viewerTitle: 'Byeonsanbando National Park',
+      viewerSub: '전라북도 부안군 · 서해 해안형 국립공원',
+      summaryTitle: '나만의 변산반도 지도',
+      bounds: { west: 126.405, south: 35.565, east: 126.765, north: 35.805 },
+      mapWidth: 108,
+      mapDepth: 80,
+      heightFactor: 0.0145,
+      droneAltitudeMeters: 95,
+      oceanBox: [126, 1.1, 98],
+      oceanRimBox: [128, 0.65, 100],
+      lightPos: [-38, 82, 46],
+      defaultCamDistance: 138,
+      customDefaults: { latMin: 35.565, latMax: 35.805, latPlaceholder: '35.6292', lngMin: 126.405, lngMax: 126.765, lngPlaceholder: '126.4668' },
+      presets: window.BYEONSAN_PRESETS || []
     }
   };
 
@@ -473,6 +500,9 @@
   let yeongamCircuitTextures = [];
   let danyangLandmarksGroup = null;
   let danyangWaterAccentsGroup = null;
+  let byeonsanLandmarksGroup = null;
+  let byeonsanTextures = [];
+  let byeonsanTurbineRotors = [];
   let regionalEmissiveMaterials = [];
   let isSoftwareGl = false;
   let airportAnimPlane = null;
@@ -603,6 +633,7 @@
     if (currentRegionId === 'gangneung') return window.GANGNEUNG_OUTLINE;
     if (currentRegionId === 'yeongam') return window.YEONGAM_OUTLINE;
     if (currentRegionId === 'danyang') return window.DANYANG_OUTLINE;
+    if (currentRegionId === 'byeonsan') return window.BYEONSAN_OUTLINE;
     return [];
   }
 
@@ -610,6 +641,7 @@
     if (currentRegionId === 'haeundae') return -0.40;
     if (currentRegionId === 'incheon') return -0.58;
     if (currentRegionId === 'yeongam') return -0.34;
+    if (currentRegionId === 'byeonsan') return -0.36;
     return -1.50;
   }
 
@@ -644,6 +676,11 @@
         tags: { highway: road.type, name: road.name },
         geometry: road.points.map(([lat, lon]) => ({ lat, lon }))
       })) : [];
+    } else if (currentRegionId === 'byeonsan') {
+      return Array.isArray(window.BYEONSAN_ROADS) ? window.BYEONSAN_ROADS.map((road) => ({
+        tags: { highway: road.type, name: road.name },
+        geometry: road.points.map(([lat, lon]) => ({ lat, lon }))
+      })) : [];
     }
     return [];
   }
@@ -665,6 +702,9 @@
     }
     if (currentRegionId === 'danyang' && typeof window.inDanyangLand === 'function') {
       return window.inDanyangLand(lng, lat);
+    }
+    if (currentRegionId === 'byeonsan' && typeof window.inByeonsanLand === 'function') {
+      return window.inByeonsanLand(lng, lat);
     }
     const outline = getOutline();
     if (!outline || !outline.length) return true;
@@ -698,7 +738,7 @@
     const dx = x - x0, dy = y - y0;
     const index = (row, col) => (row * hd.width + col) * 4;
     const pixels = hd.pixels;
-    const samplePx = (currentRegionId === 'danyang' || currentRegionId === 'yeongam')
+    const samplePx = (currentRegionId === 'danyang' || currentRegionId === 'yeongam' || currentRegionId === 'byeonsan')
       ? (row, col) => {
           const idx = index(row, col);
           return pixels[idx] + pixels[idx + 1] / 255;
@@ -716,7 +756,9 @@
           ? 1800
           : (currentRegionId === 'danyang'
             ? 1500
-            : (currentRegionId === 'yeongam' ? 850 : 300))));
+            : (currentRegionId === 'yeongam'
+              ? 850
+              : (currentRegionId === 'byeonsan' ? 560 : 300)))));
     return ((h00 * (1 - dx) + h10 * dx) * (1 - dy) +
       (h01 * (1 - dx) + h11 * dx) * dy) / 255 * maxMeters;
   }
@@ -1385,6 +1427,40 @@
         dy = 8.2;
         dz = 11.0;
       }
+    } else if (currentRegionId === 'byeonsan') {
+      if (id === 'chaeseokgang') {
+        dx = -9.6;
+        dy = 5.4;
+        dz = 7.4;
+      } else if (id === 'naesosa') {
+        dx = -6.8;
+        dy = 4.8;
+        dz = 9.4;
+      } else if (id === 'jikso_falls') {
+        dx = -7.6;
+        dy = 5.6;
+        dz = 7.6;
+      } else if (id === 'saemangeum_south') {
+        dx = -11.5;
+        dy = 7.2;
+        dz = 9.0;
+      } else if (id === 'solseom') {
+        dx = -6.0;
+        dy = 3.8;
+        dz = 5.6;
+      } else if (id === 'buanho_dam') {
+        dx = 6.8;
+        dy = 5.2;
+        dz = -6.2;
+      } else if (id === 'gomso_salt') {
+        dx = -3.8;
+        dy = 4.6;
+        dz = 8.2;
+      } else {
+        dx = -9.0;
+        dy = 7.8;
+        dz = 10.5;
+      }
     }
 
     // Ensure camera sightline never hides behind an intervening mountain ridge
@@ -1393,7 +1469,7 @@
     const camGroundY = surfaceHeightAtWorld(camX, camZ);
     const midGroundY1 = surfaceHeightAtWorld(x + dx * 0.45, z + dz * 0.45);
     const midGroundY2 = surfaceHeightAtWorld(x + dx * 0.75, z + dz * 0.75);
-    const minClearance = currentRegionId === 'yeongam' ? 2.1 : 2.8;
+    const minClearance = (currentRegionId === 'yeongam' || currentRegionId === 'byeonsan') ? 2.1 : 2.8;
     const safeCamY = Math.max(
       y + dy,
       camGroundY + minClearance + 0.4,
@@ -1402,7 +1478,7 @@
     );
 
     cameraFlyTarget = {
-      target: new THREE.Vector3(x, y + (isAirport || currentRegionId === 'danyang' || currentRegionId === 'yeongam' ? 0.42 : 0.8), z),
+      target: new THREE.Vector3(x, y + (isAirport || currentRegionId === 'danyang' || currentRegionId === 'yeongam' || currentRegionId === 'byeonsan' ? 0.42 : 0.8), z),
       pos: new THREE.Vector3(camX, safeCamY, camZ)
     };
   }
@@ -1662,6 +1738,10 @@
       // Frame Chungju Dam on the west, Chungjuho / Oksun Bridge in center, Dodamsambong & Sobaeksan rising on the east
       controls.target.set(2, -5.5, -2);
       camera.position.set(-14, 46, 78);
+    } else if (currentRegionId === 'byeonsan') {
+      // Frame West Sea coastline (Chaeseokgang, Solseom) cleanly above bottom bar with Saemangeum seawall stretching NNW
+      controls.target.set(-5.0, -1.6, 5.2);
+      camera.position.set(-64.0, 40.0, 72.0);
     } else {
       controls.target.set(0, -15, 0);
       camera.position.set(distance * 0.45, distance * 0.53 - 17, distance * 0.72);
@@ -1799,7 +1879,8 @@
         incheon: 'EXPLORE INCHEON',
         gangneung: 'EXPLORE GANGNEUNG',
         yeongam: 'EXPLORE YEONGAM',
-        danyang: 'EXPLORE DANYANG & CHUNGJU'
+        danyang: 'EXPLORE DANYANG & CHUNGJU',
+        byeonsan: 'EXPLORE BYEONSANBANDO'
       };
       kicker.textContent = kickerMap[r.id] || 'EXPLORE MAP';
     }
@@ -1811,7 +1892,8 @@
         incheon: '영종도 백운산과 송도, 인천대교의 높낮이를 살펴보세요.',
         gangneung: '경포호와 동해 해안, 멀리 설악산 대청봉 능선의 고도를 살펴보세요.',
         yeongam: '코리아 인터내셔널 서킷 평지와 은적산·월출산 산악 배경의 높낮이를 살펴보세요.',
-        danyang: '충주댐 수위차와 청풍호·단양팔경 협곡, 소백산·월악산 능선 고도를 살펴보세요.'
+        danyang: '충주댐 수위차와 청풍호·단양팔경 협곡, 소백산·월악산 능선 고도를 살펴보세요.',
+        byeonsan: '채석강·적벽강 해식절벽과 내변산 의상봉·직소폭포, 부안호의 높낮이를 살펴보세요.'
       };
       styleLead.textContent = styleMap[r.id] || styleMap.jeju;
     }
@@ -1823,7 +1905,8 @@
         incheon: '예: 나만의 인천 장소',
         gangneung: '예: 나만의 강릉·설악 장소',
         yeongam: '예: 나만의 영암 서킷 포인트',
-        danyang: '예: 나만의 충주호·단양 전망 포인트'
+        danyang: '예: 나만의 충주호·단양 전망 포인트',
+        byeonsan: '예: 나만의 변산반도 낙조·트레킹 포인트'
       };
       customName.placeholder = placeholderMap[r.id] || '예: 나만의 장소';
     }
@@ -2917,6 +3000,40 @@
         heightData,
         textures: { natural, elevation, normal, roughness }
       };
+    } else if (regionId === 'byeonsan') {
+      if (typeof window.createByeonsanAssets !== 'function') {
+        throw new Error('변산반도 국립공원 3D 에셋 생성기를 찾을 수 없습니다.');
+      }
+      const { heightCanvas, naturalCanvas, elevationCanvas, normalCanvas, roughnessCanvas } = window.createByeonsanAssets();
+      const hCtx = heightCanvas.getContext('2d', { willReadFrequently: true });
+      const heightData = {
+        width: heightCanvas.width,
+        height: heightCanvas.height,
+        pixels: hCtx.getImageData(0, 0, heightCanvas.width, heightCanvas.height).data
+      };
+
+      const natural = new THREE.CanvasTexture(naturalCanvas);
+      natural.encoding = THREE.sRGBEncoding;
+      natural.anisotropy = maxAniso;
+
+      const elevation = new THREE.CanvasTexture(elevationCanvas);
+      elevation.encoding = THREE.sRGBEncoding;
+      elevation.anisotropy = maxAniso;
+
+      let normal, roughness;
+      if (normalCanvas) {
+        normal = new THREE.CanvasTexture(normalCanvas);
+        normal.anisotropy = maxAniso;
+      }
+      if (roughnessCanvas) {
+        roughness = new THREE.CanvasTexture(roughnessCanvas);
+        roughness.anisotropy = maxAniso;
+      }
+
+      regionCaches.byeonsan = {
+        heightData,
+        textures: { natural, elevation, normal, roughness }
+      };
     }
 
     return regionCaches[regionId];
@@ -2961,14 +3078,16 @@
         ? 0.50
         : (currentRegionId === 'danyang'
           ? 0.68
-          : (currentRegionId === 'incheon' ? 0.72 : 1.45)));
+          : (currentRegionId === 'byeonsan'
+            ? 0.58
+            : (currentRegionId === 'incheon' ? 0.72 : 1.45))));
     const geometry = new THREE.ExtrudeGeometry(shape, { depth: baseDepth, bevelEnabled: false, steps: 1 });
     geometry.rotateX(Math.PI / 2);
     const isCoastalUrban = currentRegionId === 'haeundae' || currentRegionId === 'incheon' || currentRegionId === 'yeongam';
-    const sideColor = currentRegionId === 'danyang'
+    const sideColor = currentRegionId === 'danyang' || currentRegionId === 'byeonsan'
       ? 0x252e31
       : (isCoastalUrban ? 0x262d2c : 0x363a38);
-    const topColor = currentRegionId === 'danyang'
+    const topColor = currentRegionId === 'danyang' || currentRegionId === 'byeonsan'
       ? 0x313c40
       : (isCoastalUrban ? 0x323b39 : 0x48504c);
     baseMesh = new THREE.Mesh(geometry, [
@@ -2991,8 +3110,10 @@
               ? outline.slice(0, 15)
               : (currentRegionId === 'yeongam'
                   ? outline.slice(13).concat(outline.slice(1, 10))
-                  : outline)));
-    const isOpenCoast = currentRegionId === 'gangneung' || currentRegionId === 'haeundae' || currentRegionId === 'incheon' || currentRegionId === 'yeongam';
+                  : (currentRegionId === 'byeonsan'
+                      ? outline.slice(0, 21)
+                      : outline))));
+    const isOpenCoast = currentRegionId === 'gangneung' || currentRegionId === 'haeundae' || currentRegionId === 'incheon' || currentRegionId === 'yeongam' || currentRegionId === 'byeonsan';
     const points = shoreOutline.map(([lng, lat]) => {
       const { x, z } = worldPosition(lat, lng);
       return new THREE.Vector3(x, 0.09, z);
@@ -3104,6 +3225,7 @@
     if (currentRegionId === 'gangneung') buildGangneungLandmarks();
     if (currentRegionId === 'yeongam') buildYeongamCircuit();
     if (currentRegionId === 'danyang') buildDanyangLandmarks();
+    if (currentRegionId === 'byeonsan') buildByeonsanLandmarks();
     if (state.elevationProfileOpen) updateElevationProfile();
     else restoreTerrainFromVerticalSlice();
   }
@@ -3720,6 +3842,7 @@
     buildGangneungLandmarks();
     buildYeongamCircuit();
     buildDanyangLandmarks();
+    buildByeonsanLandmarks();
     syncMarkers();
     resetWeatherBounds();
     if (state.elevationProfileOpen) updateElevationProfile();
@@ -6772,6 +6895,610 @@
     scene.add(danyangLandmarksGroup);
   }
 
+  function buildByeonsanLandmarks() {
+    if (byeonsanLandmarksGroup) {
+      disposeObject(byeonsanLandmarksGroup);
+      byeonsanLandmarksGroup = null;
+    }
+    if (byeonsanTextures.length > 0) {
+      byeonsanTextures.forEach((t) => t && t.dispose && t.dispose());
+      byeonsanTextures = [];
+    }
+    byeonsanTurbineRotors = [];
+    if (currentRegionId !== 'byeonsan') return;
+
+    byeonsanLandmarksGroup = new THREE.Group();
+    byeonsanLandmarksGroup.name = 'byeonsan-landmarks';
+
+    function registerTex(canvas, rx, ry) {
+      const tex = new THREE.CanvasTexture(canvas);
+      if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      if (rx || ry) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(rx || 1, ry || 1);
+      }
+      tex.anisotropy = Math.min(8, renderer ? renderer.capabilities.getMaxAnisotropy() : 4);
+      byeonsanTextures.push(tex);
+      return tex;
+    }
+
+    // Procedural sedimentary strata CanvasTexture for Chaeseokgang (ochre/slate horizontal rock layers)
+    const chaeseokCanvas = document.createElement('canvas');
+    chaeseokCanvas.width = 256;
+    chaeseokCanvas.height = 256;
+    const cc = chaeseokCanvas.getContext('2d');
+    cc.fillStyle = '#8b7e6b';
+    cc.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 3) {
+      const band = Math.sin(y * 0.28) * 18 + Math.cos(y * 0.72) * 10;
+      const r = Math.max(40, Math.min(220, Math.round(142 + band)));
+      const g = Math.max(36, Math.min(210, Math.round(126 + band * 0.9)));
+      const b = Math.max(30, Math.min(190, Math.round(104 + band * 0.75)));
+      cc.fillStyle = `rgb(${r},${g},${b})`;
+      cc.fillRect(0, y, 256, 3);
+      if (y % 18 === 0) {
+        cc.fillStyle = 'rgba(42,36,28,0.42)';
+        cc.fillRect(0, y, 256, 2);
+      }
+    }
+    const chaeseokTex = registerTex(chaeseokCanvas, 1, 1);
+
+    // Procedural reddish strata CanvasTexture for Jeokbyeokgang (terracotta volcanic cliffs)
+    const jeokCanvas = document.createElement('canvas');
+    jeokCanvas.width = 256;
+    jeokCanvas.height = 256;
+    const jc = jeokCanvas.getContext('2d');
+    jc.fillStyle = '#9e5642';
+    jc.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 4) {
+      const band = Math.sin(y * 0.22 + 1.2) * 20;
+      const r = Math.max(80, Math.min(225, Math.round(166 + band)));
+      const g = Math.max(45, Math.min(150, Math.round(92 + band * 0.7)));
+      const b = Math.max(35, Math.min(125, Math.round(72 + band * 0.55)));
+      jc.fillStyle = `rgb(${r},${g},${b})`;
+      jc.fillRect(0, y, 256, 4);
+      if (y % 20 === 0) {
+        jc.fillStyle = 'rgba(58,24,18,0.45)';
+        jc.fillRect(0, y, 256, 2);
+      }
+    }
+    const jeokTex = registerTex(jeokCanvas, 1, 1);
+
+    // Procedural Korean giwa tile texture for Naesosa Temple roofs
+    const giwaCanvas = document.createElement('canvas');
+    giwaCanvas.width = 128;
+    giwaCanvas.height = 128;
+    const gc = giwaCanvas.getContext('2d');
+    gc.fillStyle = '#2c3540';
+    gc.fillRect(0, 0, 128, 128);
+    for (let x = 0; x < 128; x += 8) {
+      gc.fillStyle = '#475569';
+      gc.fillRect(x, 0, 3, 128);
+      gc.fillStyle = '#1e2630';
+      gc.fillRect(x + 4, 0, 2, 128);
+    }
+    const giwaTex = registerTex(giwaCanvas, 2, 2);
+
+    const chaeseokMat = new THREE.MeshStandardMaterial({ color: 0xd0c4b4, map: chaeseokTex, roughness: 0.88, metalness: 0.04 });
+    const jeokMat = new THREE.MeshStandardMaterial({ color: 0xc99686, map: jeokTex, roughness: 0.86, metalness: 0.05 });
+    const giwaMat = new THREE.MeshStandardMaterial({ color: 0x6b7c93, map: giwaTex, roughness: 0.62, metalness: 0.14 });
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc2cbd4, roughness: 0.76, metalness: 0.06 });
+    const darkConcreteMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.86, metalness: 0.08 });
+    const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x2a3342, roughness: 0.88, metalness: 0.05 });
+    const woodDeckMat = new THREE.MeshStandardMaterial({ color: 0x7c5032, roughness: 0.82, metalness: 0.04 });
+    const dancheongColMat = new THREE.MeshStandardMaterial({ color: 0x7e1e18, roughness: 0.64, metalness: 0.06 });
+    const dancheongBeamMat = new THREE.MeshStandardMaterial({ color: 0x155243, roughness: 0.62, metalness: 0.06 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8e928b, roughness: 0.88, metalness: 0.03, flatShading: true });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.42, metalness: 0.14 });
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.46, metalness: 0.14 });
+    const blueRoofMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.50, metalness: 0.18 });
+    const foamMat = new THREE.MeshBasicMaterial({ color: 0xdcf4ff, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false });
+    const waterfallMat = new THREE.MeshStandardMaterial({
+      color: 0xe0f7ff,
+      emissive: 0x7dd3fc,
+      emissiveIntensity: 0.38,
+      transparent: true,
+      opacity: 0.86,
+      roughness: 0.12,
+      side: THREE.DoubleSide
+    });
+    const beaconMat = new THREE.MeshStandardMaterial({
+      color: 0xfef3c7,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.45,
+      roughness: 0.22
+    });
+    regionalEmissiveMaterials.push({ mat: beaconMat, dayInt: 0.38, nightInt: 2.2 });
+
+    const oceanY = getOceanSurfaceY();
+
+    // -------------------------------------------------------------------------
+    // 1. Chaeseokgang (채석강) & Jeokbyeokgang (적벽강) Stratified Sea Cliffs + Gyeokpo Port
+    // -------------------------------------------------------------------------
+    {
+      // Chaeseokgang rugged sedimentary sea cliffs anchored cleanly into the headland
+      const csPos = worldPosition(35.6292, 126.4638);
+      const csGroup = new THREE.Group();
+      csGroup.position.set(csPos.x, oceanY - 0.10, csPos.z);
+
+      const terraceSpecs = [
+        { x: 0.58, z: -0.28, rT: 0.62, rB: 0.94, h: 0.92, ry: 0.22, sx: 1.05, sz: 1.32 },
+        { x: 0.14, z: 0.24, rT: 0.46, rB: 0.78, h: 0.62, ry: -0.45, sx: 0.95, sz: 1.18 },
+        { x: -0.22, z: 0.56, rT: 0.34, rB: 0.58, h: 0.38, ry: 0.72, sx: 1.10, sz: 0.92 },
+        { x: 0.42, z: -1.04, rT: 0.54, rB: 0.86, h: 0.78, ry: 0.36, sx: 0.98, sz: 1.24 },
+        { x: -0.10, z: -0.56, rT: 0.38, rB: 0.64, h: 0.36, ry: -0.64, sx: 1.08, sz: 1.12 }
+      ];
+      terraceSpecs.forEach((ts) => {
+        const ledge = new THREE.Mesh(new THREE.CylinderGeometry(ts.rT, ts.rB, ts.h, 6), chaeseokMat);
+        ledge.position.set(ts.x, ts.h * 0.46, ts.z);
+        ledge.scale.set(ts.sx, 1.0, ts.sz);
+        ledge.rotation.set((ts.ry * 0.08), ts.ry, -0.04);
+        ledge.castShadow = true;
+        ledge.receiveShadow = true;
+        csGroup.add(ledge);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(ts.rT * 0.74, ts.rT * 0.96, ts.h * 0.28, 6), chaeseokMat);
+        cap.position.set(ts.x + 0.06, ts.h * 0.90, ts.z - 0.04);
+        cap.scale.set(ts.sx * 0.94, 1.0, ts.sz * 0.94);
+        cap.rotation.y = ts.ry + 0.55;
+        cap.castShadow = true;
+        csGroup.add(cap);
+      });
+
+      // Wave-cut coastal boardwalk deck & soft surf foam fringe
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 1.65), woodDeckMat);
+      deck.position.set(-0.46, 0.28, -0.14);
+      deck.rotation.y = 0.14;
+      csGroup.add(deck);
+
+      const surfRing = new THREE.Mesh(new THREE.RingGeometry(1.12, 1.72, 20), foamMat);
+      surfRing.rotation.x = -Math.PI / 2;
+      surfRing.position.set(-0.08, 0.12, -0.12);
+      csGroup.add(surfRing);
+      byeonsanLandmarksGroup.add(csGroup);
+
+      // Jeokbyeokgang terracotta-red volcanic sea cliffs + Suseongdang shrine pavilion
+      const jbPos = worldPosition(35.6378, 126.4622);
+      const jbGroup = new THREE.Group();
+      jbGroup.position.set(jbPos.x, oceanY - 0.10, jbPos.z);
+      [
+        { x: 0.52, z: 0.0, rT: 0.60, rB: 0.92, h: 0.98, ry: -0.28 },
+        { x: 0.08, z: -0.54, rT: 0.44, rB: 0.74, h: 0.70, ry: 0.56 },
+        { x: -0.10, z: 0.42, rT: 0.38, rB: 0.64, h: 0.52, ry: -0.20 }
+      ].forEach((ts) => {
+        const cliff = new THREE.Mesh(new THREE.CylinderGeometry(ts.rT, ts.rB, ts.h, 6), jeokMat);
+        cliff.position.set(ts.x, ts.h * 0.46, ts.z);
+        cliff.scale.set(1.04, 1.0, 1.24);
+        cliff.rotation.set(0.03, ts.ry, -0.03);
+        cliff.castShadow = true;
+        cliff.receiveShadow = true;
+        jbGroup.add(cliff);
+      });
+
+      // Suseongdang coastal shrine (수성당) atop Jeokbyeokgang cliff
+      const suseong = new THREE.Group();
+      suseong.position.set(0.54, 0.92, 0.02);
+      const ssBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.10, 0.36), stoneMat);
+      const ssBody = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.20, 0.26), whiteMat);
+      ssBody.position.y = 0.15;
+      const ssRoof = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.22, 4), giwaMat);
+      ssRoof.position.y = 0.34;
+      ssRoof.rotation.y = Math.PI / 4;
+      suseong.add(ssBase, ssBody, ssRoof);
+      jbGroup.add(suseong);
+      byeonsanLandmarksGroup.add(jbGroup);
+
+      // Gyeokpo Port (격포항) twin breakwaters, red/white lighthouses & fishing boats
+      const gpPos = worldPosition(35.6238, 126.4638);
+      const gpGroup = new THREE.Group();
+      gpGroup.position.set(gpPos.x, oceanY, gpPos.z);
+
+      const northPier = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.26, 0.24), concreteMat);
+      northPier.position.set(-0.62, 0.13, -0.35);
+      northPier.rotation.y = 0.25;
+      northPier.castShadow = true;
+      gpGroup.add(northPier);
+
+      const southPier = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.26, 0.24), concreteMat);
+      southPier.position.set(-0.55, 0.13, 0.62);
+      southPier.rotation.y = -0.32;
+      southPier.castShadow = true;
+      gpGroup.add(southPier);
+
+      // Red & White harbor entry lighthouses
+      [
+        { x: -1.36, z: -0.15, mat: redMat },
+        { x: -1.22, z: 0.38, mat: whiteMat }
+      ].forEach((lh) => {
+        const lhCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.095, 0.56, 8), lh.mat);
+        lhCyl.position.set(lh.x, 0.52, lh.z);
+        lhCyl.castShadow = true;
+        const lhTop = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), beaconMat);
+        lhTop.position.set(lh.x, 0.84, lh.z);
+        gpGroup.add(lhCyl, lhTop);
+      });
+
+      // Moored fishing boats inside Gyeokpo harbor basin
+      [
+        [-0.45, 0.12, 0.25],
+        [-0.12, -0.04, -0.18],
+        [-0.78, 0.24, 0.42]
+      ].forEach(([bx, bz, bry]) => {
+        const boat = new THREE.Group();
+        boat.position.set(bx, 0.04, bz);
+        boat.rotation.y = bry;
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.12), whiteMat);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.09), blueRoofMat);
+        cabin.position.set(0.04, 0.08, 0);
+        boat.add(hull, cabin);
+        gpGroup.add(boat);
+      });
+      byeonsanLandmarksGroup.add(gpGroup);
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Naesosa Temple (내소사) Daeungbojeon, 3-Tier Pagoda & 600m Fir Tree Avenue
+    // -------------------------------------------------------------------------
+    {
+      const nsPos = worldPosition(35.6195, 126.5865);
+      const nsY = surfaceHeight(35.6195, 126.5865);
+      const nsGroup = new THREE.Group();
+      nsGroup.position.set(nsPos.x, nsY, nsPos.z);
+      nsGroup.rotation.y = -0.18;
+
+      // Stone-paved temple terrace courtyard
+      const court = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.14, 2.15), stoneMat);
+      court.position.y = 0.07;
+      court.receiveShadow = true;
+      nsGroup.add(court);
+
+      // Curved Paljak-jibung roof shape for Daeungbojeon
+      const roofShape = new THREE.Shape();
+      roofShape.moveTo(-0.72, 0.02);
+      roofShape.quadraticCurveTo(-0.32, 0.12, 0, 0.46);
+      roofShape.quadraticCurveTo(0.32, 0.12, 0.72, 0.02);
+      roofShape.lineTo(0.72, -0.05);
+      roofShape.quadraticCurveTo(0.30, 0.05, 0, 0.34);
+      roofShape.quadraticCurveTo(-0.30, 0.05, -0.72, -0.05);
+      roofShape.closePath();
+
+      // Daeungbojeon Main Hall (대웅보전, Treasure No. 291)
+      const hallPodium = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.24, 1.02), darkConcreteMat);
+      hallPodium.position.set(0, 0.24, -0.35);
+      hallPodium.castShadow = true;
+      nsGroup.add(hallPodium);
+
+      const hallWalls = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.42, 0.78), dancheongColMat);
+      hallWalls.position.set(0, 0.56, -0.35);
+      hallWalls.castShadow = true;
+      nsGroup.add(hallWalls);
+
+      const hallBeam = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 0.88), dancheongBeamMat);
+      hallBeam.position.set(0, 0.78, -0.35);
+      nsGroup.add(hallBeam);
+
+      const hallRoofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 1.72, bevelEnabled: false, steps: 1 });
+      hallRoofGeo.rotateY(Math.PI / 2);
+      hallRoofGeo.translate(-0.86, 0, 0);
+      const hallRoof = new THREE.Mesh(hallRoofGeo, giwaMat);
+      hallRoof.position.set(0, 0.84, -0.35);
+      hallRoof.castShadow = true;
+      nsGroup.add(hallRoof);
+
+      const hallRidge = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.09, 0.11), giwaMat);
+      hallRidge.position.set(0, 1.30, -0.35);
+      nsGroup.add(hallRidge);
+
+      // 3-Tier Stone Pagoda (내소사 삼층석탑) in front of Daeungbojeon
+      const pagoda = new THREE.Group();
+      pagoda.position.set(0, 0.14, 0.36);
+      for (let t = 0; t < 3; t++) {
+        const sc = 1 - t * 0.22;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.24 * sc, 0.16, 0.24 * sc), stoneMat);
+        body.position.y = 0.08 + t * 0.22;
+        const eave = new THREE.Mesh(new THREE.BoxGeometry(0.36 * sc, 0.055, 0.36 * sc), stoneMat);
+        eave.position.y = 0.18 + t * 0.22;
+        pagoda.add(body, eave);
+      }
+      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.18, 6), stoneMat);
+      finial.position.y = 0.78;
+      pagoda.add(finial);
+      nsGroup.add(pagoda);
+
+      // Side Dharma Halls (설선당·보종각)
+      [-0.95, 0.95].forEach((sx) => {
+        const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.92), whiteMat);
+        sideWall.position.set(sx, 0.28, 0.25);
+        const sideRoof = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 1.06), giwaMat);
+        sideRoof.position.set(sx, 0.46, 0.25);
+        nsGroup.add(sideWall, sideRoof);
+      });
+
+      // Cheonwangmun / Iljumun Entrance Gate (일주문)
+      const gateRoof = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.44), giwaMat);
+      gateRoof.position.set(0, 0.56, 1.15);
+      gateRoof.castShadow = true;
+      nsGroup.add(gateRoof);
+      [-0.32, 0.32].forEach((gx) => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.44, 6), dancheongColMat);
+        col.position.set(gx, 0.30, 1.15);
+        nsGroup.add(col);
+      });
+
+      byeonsanLandmarksGroup.add(nsGroup);
+
+      // Iconic 600m Naesosa Fir Tree Avenue (내소사 전나무 숲길) leading south from temple gate
+      const firCount = 36;
+      const firTrunkGeo = new THREE.CylinderGeometry(0.025, 0.042, 0.42, 6);
+      const firCrownGeo = new THREE.ConeGeometry(0.20, 0.88, 7);
+      const firTrunkMat = new THREE.MeshStandardMaterial({ color: 0x4e3629, roughness: 0.92 });
+      const firLeafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.90, flatShading: true });
+      const firTrunks = new THREE.InstancedMesh(firTrunkGeo, firTrunkMat, firCount);
+      const firCrowns = new THREE.InstancedMesh(firCrownGeo, firLeafMat, firCount);
+      firCrowns.castShadow = true;
+      firCrowns.receiveShadow = true;
+      const _d = new THREE.Object3D();
+      const _c = new THREE.Color();
+      const firColors = [0x1c4a34, 0x245a40, 0x163c29, 0x2a6646];
+
+      for (let i = 0; i < firCount; i++) {
+        const pairIdx = Math.floor(i / 2);
+        const side = (i % 2 === 0 ? -1 : 1);
+        const t = pairIdx / (firCount / 2 - 1);
+        const fLat = 35.6168 - t * 0.0105;
+        const fLng = 126.5872 + t * 0.0055 + side * 0.00145;
+        const fp = worldPosition(fLat, fLng);
+        const fy = surfaceHeight(fLat, fLng);
+        const sc = 0.92 + ((i * 19) % 7) * 0.055;
+
+        _d.position.set(fp.x, fy + 0.21 * sc, fp.z);
+        _d.rotation.set(0, i * 0.9, 0);
+        _d.scale.set(sc, sc, sc);
+        _d.updateMatrix();
+        firTrunks.setMatrixAt(i, _d.matrix);
+
+        _d.position.set(fp.x, fy + 0.68 * sc, fp.z);
+        _d.scale.set(sc * 1.12, sc, sc * 1.12);
+        _d.updateMatrix();
+        firCrowns.setMatrixAt(i, _d.matrix);
+        _c.setHex(firColors[i % firColors.length]);
+        if (typeof _c.convertSRGBToLinear === 'function') _c.convertSRGBToLinear();
+        firCrowns.setColorAt(i, _c);
+      }
+      firTrunks.instanceMatrix.needsUpdate = true;
+      firCrowns.instanceMatrix.needsUpdate = true;
+      if (firCrowns.instanceColor) firCrowns.instanceColor.needsUpdate = true;
+      firTrunks.frustumCulled = false;
+      firCrowns.frustumCulled = false;
+      byeonsanLandmarksGroup.add(firTrunks, firCrowns);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Jikso Falls (직소폭포) Canyon Amphitheater & Buan Dam (부안댐)
+    // -------------------------------------------------------------------------
+    {
+      const jfPos = worldPosition(35.6462, 126.5735);
+      const jfPoolY = surfaceHeight(35.6456, 126.5710);
+      const jfGroup = new THREE.Group();
+      jfGroup.position.set(jfPos.x, jfPoolY, jfPos.z);
+
+      // Curved rocky waterfall headwall crags + vertical waterfall cascade ribbon
+      const leftWall = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.62, 1.25, 7), chaeseokMat);
+      leftWall.position.set(0.48, 0.58, -0.45);
+      leftWall.castShadow = true;
+      const rightWall = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.64, 1.18, 7), chaeseokMat);
+      rightWall.position.set(0.48, 0.54, 0.55);
+      rightWall.castShadow = true;
+      const backWall = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.85, 1.42, 8), chaeseokMat);
+      backWall.position.set(0.86, 0.66, 0.05);
+      backWall.scale.set(0.85, 1.0, 1.35);
+      backWall.castShadow = true;
+      jfGroup.add(leftWall, rightWall, backWall);
+
+      const cascade = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 1.22), waterfallMat);
+      cascade.position.set(0.36, 0.58, 0.05);
+      cascade.rotation.y = -Math.PI / 2;
+      jfGroup.add(cascade);
+
+      const splashFoam = new THREE.Mesh(new THREE.CircleGeometry(0.48, 16), foamMat);
+      splashFoam.rotation.x = -Math.PI / 2;
+      splashFoam.position.set(0.10, 0.05, 0.05);
+      jfGroup.add(splashFoam);
+      byeonsanLandmarksGroup.add(jfGroup);
+
+      // Buan Dam (부안댐) overlooking emerald Buanho Lake
+      const bdPos = worldPosition(35.6765, 126.6470);
+      const bdY = surfaceHeight(35.6765, 126.6470);
+      const damGroup = new THREE.Group();
+      damGroup.position.set(bdPos.x, Math.max(0.05, bdY - 0.55), bdPos.z);
+      damGroup.rotation.y = -0.68;
+
+      const damBody = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.15, 0.42), concreteMat);
+      damBody.position.y = 0.56;
+      damBody.castShadow = true;
+      damBody.receiveShadow = true;
+      const damCrest = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.08, 0.50), asphaltMat);
+      damCrest.position.y = 1.16;
+      const spillway = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.95), waterfallMat);
+      spillway.position.set(0, 0.62, -0.22);
+      spillway.rotation.x = 0.16;
+      damGroup.add(damBody, damCrest, spillway);
+      byeonsanLandmarksGroup.add(damGroup);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Saemangeum Seawall South Segment (새만금 방조제), Garyeokdo Sluice Gate & Wind Turbines
+    // -------------------------------------------------------------------------
+    {
+      const sStart = worldPosition(35.6925, 126.5335);
+      const sEnd = worldPosition(35.8020, 126.4820);
+      const dx = sEnd.x - sStart.x;
+      const dz = sEnd.z - sStart.z;
+      const seawallLen = Math.hypot(dx, dz);
+      const wallAngle = Math.atan2(dx, dz);
+
+      const wallGrp = new THREE.Group();
+      wallGrp.position.set((sStart.x + sEnd.x) * 0.5, oceanY, (sStart.z + sEnd.z) * 0.5);
+      wallGrp.rotation.y = wallAngle;
+
+      // Armored rock rip-rap trapezoidal base + coastal highway deck
+      const ripRap = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.42, seawallLen), darkConcreteMat);
+      ripRap.position.y = 0.21;
+      ripRap.receiveShadow = true;
+      wallGrp.add(ripRap);
+
+      const dikeRoad = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.14, seawallLen), asphaltMat);
+      dikeRoad.position.y = 0.48;
+      dikeRoad.castShadow = true;
+      wallGrp.add(dikeRoad);
+
+      // White guard parapets along both sides
+      [-0.58, 0.58].forEach((px) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, seawallLen), concreteMat);
+        rail.position.set(px, 0.58, 0);
+        wallGrp.add(rail);
+      });
+
+      // Garyeokdo Sluice Gate Control House (가력도 배수갑문)
+      const gateHouse = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.72, 2.35), whiteMat);
+      gateHouse.position.set(0, 0.78, seawallLen * 0.22);
+      gateHouse.castShadow = true;
+      const gateRoof = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.14, 2.48), blueRoofMat);
+      gateRoof.position.set(0, 1.18, seawallLen * 0.22);
+      wallGrp.add(gateHouse, gateRoof);
+
+      // 5 Coastal Wind Turbines spinning gently along Saemangeum Seawall
+      for (let ti = 0; ti < 5; ti++) {
+        const tz = (ti - 2.0) * (seawallLen * 0.19);
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.085, 2.35, 8), whiteMat);
+        tower.position.set(-0.72, 1.55, tz);
+        tower.castShadow = true;
+        wallGrp.add(tower);
+
+        const nacelle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.14), whiteMat);
+        nacelle.position.set(-0.72, 2.74, tz);
+        wallGrp.add(nacelle);
+
+        const rotor = new THREE.Group();
+        rotor.position.set(-0.86, 2.74, tz);
+        rotor.rotation.x = ti * 0.85;
+        for (let b = 0; b < 3; b++) {
+          const bladePivot = new THREE.Group();
+          bladePivot.rotation.x = (b * Math.PI * 2) / 3;
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.92, 0.07), whiteMat);
+          blade.position.y = 0.46;
+          bladePivot.add(blade);
+          rotor.add(bladePivot);
+        }
+        wallGrp.add(rotor);
+        byeonsanTurbineRotors.push(rotor);
+      }
+
+      byeonsanLandmarksGroup.add(wallGrp);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Solseom Pine Islet (솔섬) & Gomso Salt Pan Warehouses (곰소 염전 창고)
+    // -------------------------------------------------------------------------
+    {
+      const solPos = worldPosition(35.6032, 126.4675);
+      const solY = surfaceHeight(35.6032, 126.4675);
+      const solGrp = new THREE.Group();
+      solGrp.position.set(solPos.x, solY, solPos.z);
+      const pineLeafMat = new THREE.MeshStandardMaterial({ color: 0x1e4d32, roughness: 0.88, flatShading: true });
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x6b442a, roughness: 0.92 });
+      [
+        [-0.18, 0.0, 1.05],
+        [0.12, -0.10, 0.88],
+        [0.02, 0.16, 0.92],
+        [0.24, 0.08, 0.72]
+      ].forEach(([tx, tz, sc]) => {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * sc, 0.045 * sc, 0.42 * sc, 6), barkMat);
+        trunk.position.set(tx, 0.18 * sc, tz);
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24 * sc, 0), pineLeafMat);
+        crown.position.set(tx, 0.44 * sc, tz);
+        crown.scale.set(1.25, 0.65, 1.15);
+        crown.castShadow = true;
+        solGrp.add(trunk, crown);
+      });
+      byeonsanLandmarksGroup.add(solGrp);
+
+      // Gomso Salt Pan traditional timber storage sheds & sea-salt mounds
+      const gmPos = worldPosition(35.5928, 126.6180);
+      const gmY = surfaceHeight(35.5928, 126.6180);
+      const gmGrp = new THREE.Group();
+      gmGrp.position.set(gmPos.x, gmY, gmPos.z);
+      for (let i = 0; i < 4; i++) {
+        const sx = (i - 1.5) * 0.88;
+        const sz = (i % 2) * 0.56 - 0.22;
+        const shed = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.38), woodDeckMat);
+        shed.position.set(sx, 0.12, sz);
+        shed.castShadow = true;
+        const sRoof = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.06, 0.44), darkConcreteMat);
+        sRoof.position.set(sx, 0.26, sz);
+        gmGrp.add(shed, sRoof);
+      }
+      const saltHeapMat = new THREE.MeshStandardMaterial({ color: 0xe6ecee, roughness: 0.90 });
+      [[-0.45, 0.52], [0.42, 0.44]].forEach(([hx, hz]) => {
+        const heap = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 7), saltHeapMat);
+        heap.position.set(hx, 0.08, hz);
+        gmGrp.add(heap);
+      });
+      byeonsanLandmarksGroup.add(gmGrp);
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. Inner Byeonsan Forest Accents (Instanced Korean Pines & Autumn Maples)
+    // -------------------------------------------------------------------------
+    {
+      const groveCoords = [
+        [35.647, 126.590], [35.650, 126.602], [35.643, 126.586], [35.636, 126.578],
+        [35.629, 126.585], [35.626, 126.572], [35.661, 126.594], [35.665, 126.604],
+        [35.656, 126.565], [35.648, 126.556], [35.638, 126.552], [35.631, 126.562],
+        [35.658, 126.512], [35.652, 126.506], [35.673, 126.529], [35.667, 126.522],
+        [35.624, 126.516], [35.614, 126.505], [35.606, 126.500], [35.598, 126.516],
+        [35.635, 126.632], [35.642, 126.648], [35.650, 126.662], [35.624, 126.642]
+      ];
+      const tGeo = new THREE.CylinderGeometry(0.03, 0.046, 0.28, 6);
+      const cGeo = new THREE.DodecahedronGeometry(0.24, 0);
+      const tMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.92 });
+      const cMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, flatShading: true });
+      const tInst = new THREE.InstancedMesh(tGeo, tMat, groveCoords.length);
+      const cInst = new THREE.InstancedMesh(cGeo, cMat, groveCoords.length);
+      const _dummy = new THREE.Object3D();
+      const _col = new THREE.Color();
+      const palette = [0x1c4529, 0x245633, 0x2d643b, 0x993d24, 0xa86f20];
+
+      groveCoords.forEach(([lat, lng], idx) => {
+        const p = worldPosition(lat, lng);
+        const y = surfaceHeight(lat, lng);
+        const s = 0.88 + ((idx * 29) % 8) * 0.05;
+        _dummy.position.set(p.x, y + 0.14 * s, p.z);
+        _dummy.rotation.set(0, idx * 1.15, 0);
+        _dummy.scale.set(s, s, s);
+        _dummy.updateMatrix();
+        tInst.setMatrixAt(idx, _dummy.matrix);
+
+        _dummy.position.set(p.x, y + 0.36 * s, p.z);
+        _dummy.scale.set(s * 1.05, s * 0.95, s * 1.05);
+        _dummy.updateMatrix();
+        cInst.setMatrixAt(idx, _dummy.matrix);
+        _col.setHex(idx % 5 === 0 ? palette[3] : (idx % 7 === 0 ? palette[4] : palette[idx % 3]));
+        if (typeof _col.convertSRGBToLinear === 'function') _col.convertSRGBToLinear();
+        cInst.setColorAt(idx, _col);
+      });
+      tInst.instanceMatrix.needsUpdate = true;
+      cInst.instanceMatrix.needsUpdate = true;
+      if (cInst.instanceColor) cInst.instanceColor.needsUpdate = true;
+      tInst.frustumCulled = false;
+      cInst.frustumCulled = false;
+      byeonsanLandmarksGroup.add(tInst, cInst);
+    }
+
+    scene.add(byeonsanLandmarksGroup);
+  }
+
   function buildHaeundaeLandmarks() {
     if (haeundaeLandmarksGroup) {
       disposeObject(haeundaeLandmarksGroup);
@@ -9482,6 +10209,11 @@
           if (car.brakeTailMat) {
             car.brakeTailMat.emissiveIntensity = cornerMult < 0.86 ? 2.65 : 0.75;
           }
+        }
+      }
+      if (byeonsanTurbineRotors.length > 0) {
+        for (let i = 0; i < byeonsanTurbineRotors.length; i++) {
+          byeonsanTurbineRotors[i].rotation.x += delta * 1.15;
         }
       }
       if (!droneMode) controls.update();

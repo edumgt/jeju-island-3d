@@ -28,6 +28,9 @@ const REGIONS = {
   },
   danyang: {
     bounds: { west: 127.940, south: 36.835, east: 128.500, north: 37.065 }
+  },
+  byeonsan: {
+    bounds: { west: 126.405, south: 35.565, east: 126.765, north: 35.805 }
   }
 };
 
@@ -499,8 +502,8 @@ test('TerrainOptimizer generates watertight adaptive quadtree mesh for gangneung
   }
 });
 
-test('ClimateData provides valid 12-month climatological normals and summaries for all 6 regions', () => {
-  const regionIds = ['jeju', 'haeundae', 'incheon', 'gangneung', 'yeongam', 'danyang'] as const;
+test('ClimateData provides valid 12-month climatological normals and summaries for all 7 regions', () => {
+  const regionIds = ['jeju', 'haeundae', 'incheon', 'gangneung', 'yeongam', 'danyang', 'byeonsan'] as const;
   for (const id of regionIds) {
     const profile = ClimateData.getClimateProfile(id);
     assert.equal(profile.regionId, id);
@@ -1099,6 +1102,84 @@ test('cleanState, share URLs, PlaceSearchHelpers, and TerrainOptimizer support C
         (Math.abs(va) < eps && Math.abs(vb) < eps) ||
         (Math.abs(va - 1) < eps && Math.abs(vb - 1) < eps);
       assert.ok(onOuter, `Interior T-junction crack on danyang edge ${key}`);
+    }
+  }
+});
+
+test('cleanState, share URLs, PlaceSearchHelpers, and TerrainOptimizer support Byeonsanbando National Park (byeonsan)', () => {
+  const input = {
+    markers: [
+      { id: 'chaeseokgang', name: '채석강 · 격포항 · 적벽강', category: '외변산 해식절벽', lat: 35.6292, lng: 126.4668 },
+      { id: 'naesosa', name: '내소사 · 전나무 숲길', category: '천년고찰·숲길', lat: 35.6195, lng: 126.5865 },
+      { id: 'jikso_falls', name: '직소폭포 · 직소보 (내변산)', category: '협곡·명승 폭포', lat: 35.6462, lng: 126.5735 },
+      { id: 'hallasan', name: '한라산', category: '제주', lat: 33.3617, lng: 126.5292 }
+    ],
+    selectedId: 'chaeseokgang',
+    mapStyle: 'natural',
+    heightScale: 100
+  };
+  const cleaned = cleanState(input, REGIONS.byeonsan.bounds);
+  assert.equal(cleaned.markers.length, 3);
+  assert.equal(cleaned.selectedId, 'chaeseokgang');
+
+  assert.equal(PlaceSearchHelpers.findMatchingRegionId(35.6292, 126.4668, REGIONS), 'byeonsan');
+  assert.equal(PlaceSearchHelpers.findMatchingRegionId(35.6195, 126.5865, REGIONS), 'byeonsan');
+  assert.ok(PlaceSearchHelpers.DEFAULT_REGION_CENTERS.byeonsan);
+
+  const shareUrl = buildShareUrl('/', {
+    region: 'byeonsan',
+    camera: { pos: [-54.0, 34.0, 56.0], target: [-4.5, 1.2, 6.0] },
+    selectedId: 'naesosa'
+  });
+  const decoded = parseShareParams(new URL(shareUrl).search);
+  assert.equal(decoded.region, 'byeonsan');
+  assert.equal(decoded.selectedId, 'naesosa');
+
+  const bounds = REGIONS.byeonsan.bounds;
+  function sampleByeonsanMeters(lat: number, lng: number) {
+    if (lng < 126.462 || lng > 126.752 || lat < 35.580 || lat > 35.792) return 0;
+    if (lng < 126.535 && lat > 35.700) return 0; // Yellow Sea NW of Saemangeum
+    const dUisang = Math.hypot((lng - 126.596) / 0.036, (lat - 35.6475) / 0.028);
+    const dGwane = Math.hypot((lng - 126.5785) / 0.028, (lat - 35.6265) / 0.022);
+    return 24 + 484 * Math.exp(-(dUisang * dUisang) * 1.4) + 340 * Math.exp(-(dGwane * dGwane) * 1.6);
+  }
+
+  const adaptive = TerrainOptimizer.buildOptimizedTerrainGeometry({
+    mapWidth: 108,
+    mapDepth: 80,
+    bounds,
+    sampleHeightMeters: sampleByeonsanMeters,
+    regionId: 'byeonsan',
+    quality: 'adaptive'
+  });
+
+  assert.equal(adaptive.stats.cols, 384);
+  assert.equal(adaptive.stats.rows, 256);
+  assert.ok(adaptive.stats.triangleCount < adaptive.stats.uniformTriangles);
+  assert.ok(adaptive.stats.reductionRatio > 0.25, `expected >25% reduction for byeonsan, got ${(adaptive.stats.reductionRatio * 100).toFixed(1)}%`);
+
+  const { uvs, indices } = adaptive;
+  const edgeCounts = new Map<string, number>();
+  for (let t = 0; t < indices.length; t += 3) {
+    const i0 = indices[t], i1 = indices[t + 1], i2 = indices[t + 2];
+    for (const [a, b] of [[i0, i1], [i1, i2], [i2, i0]] as [number, number][]) {
+      const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+      edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
+    }
+  }
+  for (const [key, count] of edgeCounts.entries()) {
+    assert.ok(count === 1 || count === 2, `Non-manifold byeonsan edge ${key} has count ${count}`);
+    if (count === 1) {
+      const [a, b] = key.split('_').map(Number);
+      const ua = uvs[a * 2], va = uvs[a * 2 + 1];
+      const ub = uvs[b * 2], vb = uvs[b * 2 + 1];
+      const eps = 1e-6;
+      const onOuter =
+        (Math.abs(ua) < eps && Math.abs(ub) < eps) ||
+        (Math.abs(ua - 1) < eps && Math.abs(ub - 1) < eps) ||
+        (Math.abs(va) < eps && Math.abs(vb) < eps) ||
+        (Math.abs(va - 1) < eps && Math.abs(vb - 1) < eps);
+      assert.ok(onOuter, `Interior T-junction crack on byeonsan edge ${key}`);
     }
   }
 });

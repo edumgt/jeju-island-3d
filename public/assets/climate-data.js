@@ -131,6 +131,27 @@
         { month: 11, label: '11월', avgTempC: 5.7, minTempC: 0.6, maxTempC: 11.6, precipMm: 41.2, sunshineHrs: 156, humidityPct: 70, seaTempC: 11.2, windMs: 1.5 },
         { month: 12, label: '12월', avgTempC: -1.4, minTempC: -6.4, maxTempC: 3.9, precipMm: 22.8, sunshineHrs: 158, humidityPct: 69, seaTempC: 6.1, windMs: 1.6 }
       ]
+    },
+    byeonsan: {
+      regionId: 'byeonsan',
+      stationName: '부안 변산반도 해안 (기상청 243)',
+      climateType: '서해안 온난 해양성 · 산악 미기후',
+      bestSeason: '4–5월 · 9–11월 (채석강 낙조·내소사 단풍)',
+      note: '서해의 완충 효과로 겨울이 비교적 온화하며, 가을철 내소사 전나무 숲과 내변산 단풍, 서해안 붉은 채석강 낙조가 절정을 이룹니다.',
+      monthly: [
+        { month: 1, label: '1월', avgTempC: -0.4, minTempC: -4.2, maxTempC: 3.9, precipMm: 31.8, sunshineHrs: 146, humidityPct: 71, seaTempC: 5.8, windMs: 3.2 },
+        { month: 2, label: '2월', avgTempC: 1.2, minTempC: -2.9, maxTempC: 6.0, precipMm: 36.2, sunshineHrs: 168, humidityPct: 69, seaTempC: 5.2, windMs: 3.1 },
+        { month: 3, label: '3월', avgTempC: 6.2, minTempC: 1.3, maxTempC: 11.8, precipMm: 48.5, sunshineHrs: 204, humidityPct: 67, seaTempC: 7.4, windMs: 2.9 },
+        { month: 4, label: '4월', avgTempC: 12.1, minTempC: 6.6, maxTempC: 18.2, precipMm: 79.4, sunshineHrs: 222, humidityPct: 66, seaTempC: 11.2, windMs: 2.7 },
+        { month: 5, label: '5월', avgTempC: 17.6, minTempC: 12.1, maxTempC: 23.6, precipMm: 88.6, sunshineHrs: 238, humidityPct: 70, seaTempC: 15.8, windMs: 2.3 },
+        { month: 6, label: '6월', avgTempC: 21.9, minTempC: 17.3, maxTempC: 27.1, precipMm: 142.4, sunshineHrs: 196, humidityPct: 77, seaTempC: 20.1, windMs: 2.1 },
+        { month: 7, label: '7월', avgTempC: 25.4, minTempC: 21.9, maxTempC: 29.6, precipMm: 276.8, sunshineHrs: 158, humidityPct: 84, seaTempC: 23.6, windMs: 2.2 },
+        { month: 8, label: '8월', avgTempC: 26.2, minTempC: 22.4, maxTempC: 30.8, precipMm: 258.2, sunshineHrs: 188, humidityPct: 82, seaTempC: 25.5, windMs: 2.1 },
+        { month: 9, label: '9월', avgTempC: 21.4, minTempC: 17.1, maxTempC: 26.4, precipMm: 136.5, sunshineHrs: 192, humidityPct: 78, seaTempC: 22.8, windMs: 2.0 },
+        { month: 10, label: '10월', avgTempC: 15.1, minTempC: 10.2, maxTempC: 20.9, precipMm: 54.2, sunshineHrs: 208, humidityPct: 72, seaTempC: 18.2, windMs: 2.1 },
+        { month: 11, label: '11월', avgTempC: 8.6, minTempC: 3.9, maxTempC: 13.9, precipMm: 52.8, sunshineHrs: 152, humidityPct: 72, seaTempC: 13.0, windMs: 2.6 },
+        { month: 12, label: '12월', avgTempC: 2.1, minTempC: -2.0, maxTempC: 6.6, precipMm: 38.4, sunshineHrs: 138, humidityPct: 72, seaTempC: 8.4, windMs: 3.0 }
+      ]
     }
   };
 

@@ -13,7 +13,8 @@
     incheon: { lat: 37.445, lng: 126.55 },
     gangneung: { lat: 37.90, lng: 128.72 },
     yeongam: { lat: 34.745, lng: 126.44 },
-    danyang: { lat: 36.965, lng: 128.220 }
+    danyang: { lat: 36.965, lng: 128.220 },
+    byeonsan: { lat: 35.650, lng: 126.575 }
   };
 
   function parseCoordinateQuery(raw) {
