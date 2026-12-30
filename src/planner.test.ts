@@ -31,6 +31,9 @@ const REGIONS = {
   },
   byeonsan: {
     bounds: { west: 126.405, south: 35.565, east: 126.765, north: 35.805 }
+  },
+  ulleung: {
+    bounds: { west: 130.765, south: 37.425, east: 131.065, north: 37.575 }
   }
 };
 
@@ -502,8 +505,8 @@ test('TerrainOptimizer generates watertight adaptive quadtree mesh for gangneung
   }
 });
 
-test('ClimateData provides valid 12-month climatological normals and summaries for all 7 regions', () => {
-  const regionIds = ['jeju', 'haeundae', 'incheon', 'gangneung', 'yeongam', 'danyang', 'byeonsan'] as const;
+test('ClimateData provides valid 12-month climatological normals and summaries for all 8 regions', () => {
+  const regionIds = ['jeju', 'haeundae', 'incheon', 'gangneung', 'yeongam', 'danyang', 'byeonsan', 'ulleung'] as const;
   for (const id of regionIds) {
     const profile = ClimateData.getClimateProfile(id);
     assert.equal(profile.regionId, id);
@@ -1184,3 +1187,92 @@ test('cleanState, share URLs, PlaceSearchHelpers, and TerrainOptimizer support B
   }
 });
 
+test('cleanState, share URLs, PlaceSearchHelpers (incl. real Dokdo GPS), and TerrainOptimizer support Ulleungdo & Dokdo (ulleung)', () => {
+  const input = {
+    markers: [
+      { id: 'seonginbong_nari', name: '성인봉 · 나리분지', category: '최고봉(984m)·칼데라', lat: 37.5145, lng: 130.8695 },
+      { id: 'dodong_jeodong', name: '도동항 · 저동항 (촛대바위)', category: '관문항구·해안산책로', lat: 37.4912, lng: 130.9165 },
+      { id: 'dokdo', name: '독도 (동도 · 서도)', category: '천연기념물 제336호', lat: 37.4620, lng: 131.0105 },
+      { id: 'hallasan', name: '한라산', category: '제주', lat: 33.3617, lng: 126.5292 }
+    ],
+    selectedId: 'dokdo',
+    mapStyle: 'natural',
+    heightScale: 100
+  };
+  const cleaned = cleanState(input, REGIONS.ulleung.bounds);
+  assert.equal(cleaned.markers.length, 3);
+  assert.equal(cleaned.selectedId, 'dokdo');
+
+  assert.equal(PlaceSearchHelpers.findMatchingRegionId(37.5145, 130.8695, REGIONS), 'ulleung');
+  assert.equal(PlaceSearchHelpers.findMatchingRegionId(37.4620, 131.0105, REGIONS), 'ulleung');
+  // Real-world Dokdo GPS coordinates route accurately to Ulleungdo & Dokdo region
+  assert.equal(PlaceSearchHelpers.findMatchingRegionId(37.2422, 131.8669, REGIONS), 'ulleung');
+  assert.ok(PlaceSearchHelpers.DEFAULT_REGION_CENTERS.ulleung);
+
+  const shareUrl = buildShareUrl('/', {
+    region: 'ulleung',
+    camera: { pos: [-14.0, 42.0, 82.0], target: [2.5, -1.8, 3.0] },
+    selectedId: 'seonginbong_nari'
+  });
+  const decoded = parseShareParams(new URL(shareUrl).search);
+  assert.equal(decoded.region, 'ulleung');
+  assert.equal(decoded.selectedId, 'seonginbong_nari');
+
+  const bounds = REGIONS.ulleung.bounds;
+  function sampleUlleungMeters(lat: number, lng: number) {
+    // Ulleungdo volcanic shield + Seonginbong cone + Nari caldera depression
+    const dUl = Math.hypot((lng - 130.865) / 0.068, (lat - 37.505) / 0.044);
+    let h = 0;
+    if (dUl <= 1.0) {
+      const dSeong = Math.hypot((lng - 130.869) / 0.028, (lat - 37.5005) / 0.022);
+      const dNari = Math.hypot((lng - 130.8695) / 0.016, (lat - 37.5180) / 0.012);
+      h = 120 + 864 * Math.exp(-(dSeong * dSeong) * 1.45);
+      if (dNari < 1.0) h = h * dNari + 375 * (1 - dNari);
+    }
+    // Dokdo Dongdo & Seodo inset peaks
+    const dSeodo = Math.hypot((lng - 130.9995) / 0.008, (lat - 37.4638) / 0.012);
+    const dDongdo = Math.hypot((lng - 131.0205) / 0.009, (lat - 37.4600) / 0.010);
+    if (dSeodo <= 1.0) h = Math.max(h, 290 * (1 - dSeodo * dSeodo));
+    if (dDongdo <= 1.0) h = Math.max(h, 195 * (1 - dDongdo * dDongdo));
+    return h;
+  }
+
+  const adaptive = TerrainOptimizer.buildOptimizedTerrainGeometry({
+    mapWidth: 112,
+    mapDepth: 70,
+    bounds,
+    sampleHeightMeters: sampleUlleungMeters,
+    regionId: 'ulleung',
+    quality: 'adaptive'
+  });
+
+  assert.equal(adaptive.stats.cols, 448);
+  assert.equal(adaptive.stats.rows, 288);
+  assert.ok(adaptive.stats.triangleCount < adaptive.stats.uniformTriangles);
+  assert.ok(adaptive.stats.reductionRatio > 0.35, `expected >35% reduction for ulleung, got ${(adaptive.stats.reductionRatio * 100).toFixed(1)}%`);
+
+  const { uvs, indices } = adaptive;
+  const edgeCounts = new Map<string, number>();
+  for (let t = 0; t < indices.length; t += 3) {
+    const i0 = indices[t], i1 = indices[t + 1], i2 = indices[t + 2];
+    for (const [a, b] of [[i0, i1], [i1, i2], [i2, i0]] as [number, number][]) {
+      const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+      edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
+    }
+  }
+  for (const [key, count] of edgeCounts.entries()) {
+    assert.ok(count === 1 || count === 2, `Non-manifold ulleung edge ${key} has count ${count}`);
+    if (count === 1) {
+      const [a, b] = key.split('_').map(Number);
+      const ua = uvs[a * 2], va = uvs[a * 2 + 1];
+      const ub = uvs[b * 2], vb = uvs[b * 2 + 1];
+      const eps = 1e-6;
+      const onOuter =
+        (Math.abs(ua) < eps && Math.abs(ub) < eps) ||
+        (Math.abs(ua - 1) < eps && Math.abs(ub - 1) < eps) ||
+        (Math.abs(va) < eps && Math.abs(vb) < eps) ||
+        (Math.abs(va - 1) < eps && Math.abs(vb - 1) < eps);
+      assert.ok(onOuter, `Interior T-junction crack on ulleung edge ${key}`);
+    }
+  }
+});

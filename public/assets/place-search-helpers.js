@@ -14,7 +14,8 @@
     gangneung: { lat: 37.90, lng: 128.72 },
     yeongam: { lat: 34.745, lng: 126.44 },
     danyang: { lat: 36.965, lng: 128.220 },
-    byeonsan: { lat: 35.650, lng: 126.575 }
+    byeonsan: { lat: 35.650, lng: 126.575 },
+    ulleung: { lat: 37.498, lng: 130.895 }
   };
 
   function parseCoordinateQuery(raw) {
@@ -63,6 +64,10 @@
       if (region && region.bounds && isWithinBounds(lat, lng, region.bounds)) {
         return id;
       }
+    }
+    // Also route real-world Dokdo GPS coordinates (37.242°N, 131.867°E) to the Ulleungdo & Dokdo region
+    if (regionsMap.ulleung && lat >= 37.22 && lat <= 37.27 && lng >= 131.83 && lng <= 131.90) {
+      return 'ulleung';
     }
     return null;
   }

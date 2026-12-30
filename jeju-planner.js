@@ -221,6 +221,33 @@
       defaultCamDistance: 138,
       customDefaults: { latMin: 35.565, latMax: 35.805, latPlaceholder: '35.6292', lngMin: 126.405, lngMax: 126.765, lngPlaceholder: '126.4668' },
       presets: window.BYEONSAN_PRESETS || []
+    },
+    ulleung: {
+      id: 'ulleung',
+      name: '울릉도·독도',
+      subTitle: '성인봉·나리분지·동도·서도',
+      brandTitle: 'ULLEUNG & DOKDO',
+      brandSub: '동해 화산섬 울릉도·독도 3D 지도',
+      brandMark: 'U',
+      brandColor: '#0369a1',
+      storageKey: 'ulleung-studio-plan-v1',
+      sidebarEyebrow: 'EAST SEA VOLCANIC ISLANDS',
+      sidebarTitle: '울릉도와 독도,<br>동해 화산섬을 입체 탐험하세요.',
+      sidebarDesc: '성인봉(984m)·나리분지 칼데라와 도동항·저동항·관음도·삼선암, 동해 뱃길 87.4km 동남동쪽에 자리한 독도(동도·서도·등대·독립문바위)를 정밀 3D로 담았습니다.',
+      viewerTitle: 'Ulleungdo & Dokdo',
+      viewerSub: '경상북도 울릉군 · 동해 화산섬 (독도 87.4km 축척 인셋)',
+      summaryTitle: '나만의 울릉도·독도 지도',
+      bounds: { west: 130.765, south: 37.425, east: 131.065, north: 37.575 },
+      mapWidth: 112,
+      mapDepth: 70,
+      heightFactor: 0.0118,
+      droneAltitudeMeters: 165,
+      oceanBox: [132, 1.15, 92],
+      oceanRimBox: [134, 0.70, 94],
+      lightPos: [-42, 86, 48],
+      defaultCamDistance: 136,
+      customDefaults: { latMin: 37.425, latMax: 37.575, latPlaceholder: '37.5145', lngMin: 130.765, lngMax: 131.065, lngPlaceholder: '130.8695' },
+      presets: window.ULLEUNG_PRESETS || []
     }
   };
 
@@ -503,6 +530,13 @@
   let byeonsanLandmarksGroup = null;
   let byeonsanTextures = [];
   let byeonsanTurbineRotors = [];
+  let ulleungLandmarksGroup = null;
+  let ulleungTextures = [];
+  let ulleungFerry = null;
+  let ulleungFerryCurve = null;
+  let ulleungFerryPhase = 0.25;
+  let ulleungFlagMesh = null;
+  let ulleungDokdoBeacon = null;
   let regionalEmissiveMaterials = [];
   let isSoftwareGl = false;
   let airportAnimPlane = null;
@@ -634,6 +668,7 @@
     if (currentRegionId === 'yeongam') return window.YEONGAM_OUTLINE;
     if (currentRegionId === 'danyang') return window.DANYANG_OUTLINE;
     if (currentRegionId === 'byeonsan') return window.BYEONSAN_OUTLINE;
+    if (currentRegionId === 'ulleung') return window.ULLEUNG_OUTLINE;
     return [];
   }
 
@@ -642,6 +677,7 @@
     if (currentRegionId === 'incheon') return -0.58;
     if (currentRegionId === 'yeongam') return -0.34;
     if (currentRegionId === 'byeonsan') return -0.36;
+    if (currentRegionId === 'ulleung') return -0.38;
     return -1.50;
   }
 
@@ -681,6 +717,11 @@
         tags: { highway: road.type, name: road.name },
         geometry: road.points.map(([lat, lon]) => ({ lat, lon }))
       })) : [];
+    } else if (currentRegionId === 'ulleung') {
+      return Array.isArray(window.ULLEUNG_ROADS) ? window.ULLEUNG_ROADS.map((road) => ({
+        tags: { highway: road.type, name: road.name },
+        geometry: road.points.map(([lat, lon]) => ({ lat, lon }))
+      })) : [];
     }
     return [];
   }
@@ -705,6 +746,9 @@
     }
     if (currentRegionId === 'byeonsan' && typeof window.inByeonsanLand === 'function') {
       return window.inByeonsanLand(lng, lat);
+    }
+    if (currentRegionId === 'ulleung' && typeof window.inUlleungLand === 'function') {
+      return window.inUlleungLand(lng, lat);
     }
     const outline = getOutline();
     if (!outline || !outline.length) return true;
@@ -738,7 +782,7 @@
     const dx = x - x0, dy = y - y0;
     const index = (row, col) => (row * hd.width + col) * 4;
     const pixels = hd.pixels;
-    const samplePx = (currentRegionId === 'danyang' || currentRegionId === 'yeongam' || currentRegionId === 'byeonsan')
+    const samplePx = (currentRegionId === 'danyang' || currentRegionId === 'yeongam' || currentRegionId === 'byeonsan' || currentRegionId === 'ulleung')
       ? (row, col) => {
           const idx = index(row, col);
           return pixels[idx] + pixels[idx + 1] / 255;
@@ -748,17 +792,15 @@
     const h10 = samplePx(y0, x0 + 1);
     const h01 = samplePx(y0 + 1, x0);
     const h11 = samplePx(y0 + 1, x0 + 1);
-    const maxMeters = currentRegionId === 'jeju'
-      ? 2000
-      : (currentRegionId === 'haeundae'
-        ? 650
-        : (currentRegionId === 'gangneung'
-          ? 1800
-          : (currentRegionId === 'danyang'
-            ? 1500
-            : (currentRegionId === 'yeongam'
-              ? 850
-              : (currentRegionId === 'byeonsan' ? 560 : 300)))));
+    const maxMeters = ({
+      jeju: 2000,
+      haeundae: 650,
+      gangneung: 1800,
+      danyang: 1500,
+      yeongam: 850,
+      byeonsan: 560,
+      ulleung: 1040
+    })[currentRegionId] || 300;
     return ((h00 * (1 - dx) + h10 * dx) * (1 - dy) +
       (h01 * (1 - dx) + h11 * dx) * dy) / 255 * maxMeters;
   }
@@ -1461,6 +1503,29 @@
         dy = 7.8;
         dz = 10.5;
       }
+    } else if (currentRegionId === 'ulleung') {
+      if (id === 'dokdo' || id === 'dokdo_dongdo' || id === 'dokdo_seodo') {
+        dx = -7.8;
+        dy = 6.6;
+        dz = 13.8;
+      } else if (id === 'seonginbong_nari') {
+        // Wide elevated NNE coastal overlook framing Nari Basin caldera meadow, cottages, Albong, Seonginbong (984m), and surrounding East Sea
+        dx = 15.5;
+        dy = 13.8;
+        dz = -26.5;
+      } else if (id === 'dodong_jeodong') {
+        dx = 9.4;
+        dy = 5.8;
+        dz = 9.2;
+      } else if (id === 'gwaneumdo' || id === 'jukdo') {
+        dx = 8.8;
+        dy = 5.4;
+        dz = -8.6;
+      } else {
+        dx = -10.0;
+        dy = 7.0;
+        dz = 12.0;
+      }
     }
 
     // Ensure camera sightline never hides behind an intervening mountain ridge
@@ -1469,7 +1534,7 @@
     const camGroundY = surfaceHeightAtWorld(camX, camZ);
     const midGroundY1 = surfaceHeightAtWorld(x + dx * 0.45, z + dz * 0.45);
     const midGroundY2 = surfaceHeightAtWorld(x + dx * 0.75, z + dz * 0.75);
-    const minClearance = (currentRegionId === 'yeongam' || currentRegionId === 'byeonsan') ? 2.1 : 2.8;
+    const minClearance = (currentRegionId === 'yeongam' || currentRegionId === 'byeonsan' || currentRegionId === 'ulleung') ? 2.1 : 2.8;
     const safeCamY = Math.max(
       y + dy,
       camGroundY + minClearance + 0.4,
@@ -1478,7 +1543,7 @@
     );
 
     cameraFlyTarget = {
-      target: new THREE.Vector3(x, y + (isAirport || currentRegionId === 'danyang' || currentRegionId === 'yeongam' || currentRegionId === 'byeonsan' ? 0.42 : 0.8), z),
+      target: new THREE.Vector3(x, y + (isAirport || currentRegionId === 'danyang' || currentRegionId === 'yeongam' || currentRegionId === 'byeonsan' || currentRegionId === 'ulleung' ? 0.42 : 0.8), z),
       pos: new THREE.Vector3(camX, safeCamY, camZ)
     };
   }
@@ -1742,6 +1807,10 @@
       // Frame West Sea coastline (Chaeseokgang, Solseom) cleanly above bottom bar with Saemangeum seawall stretching NNW
       controls.target.set(-5.0, -1.6, 5.2);
       camera.position.set(-64.0, 40.0, 72.0);
+    } else if (currentRegionId === 'ulleung') {
+      // Frame Ulleungdo (Seonginbong caldera) left and Dokdo + inset badge cleanly right of center, clear of right floating toolbar
+      controls.target.set(5.5, -1.6, 2.2);
+      camera.position.set(-10.0, 48.0, 88.0);
     } else {
       controls.target.set(0, -15, 0);
       camera.position.set(distance * 0.45, distance * 0.53 - 17, distance * 0.72);
@@ -1880,7 +1949,8 @@
         gangneung: 'EXPLORE GANGNEUNG',
         yeongam: 'EXPLORE YEONGAM',
         danyang: 'EXPLORE DANYANG & CHUNGJU',
-        byeonsan: 'EXPLORE BYEONSANBANDO'
+        byeonsan: 'EXPLORE BYEONSANBANDO',
+        ulleung: 'EXPLORE ULLEUNG & DOKDO'
       };
       kicker.textContent = kickerMap[r.id] || 'EXPLORE MAP';
     }
@@ -1893,7 +1963,8 @@
         gangneung: '경포호와 동해 해안, 멀리 설악산 대청봉 능선의 고도를 살펴보세요.',
         yeongam: '코리아 인터내셔널 서킷 평지와 은적산·월출산 산악 배경의 높낮이를 살펴보세요.',
         danyang: '충주댐 수위차와 청풍호·단양팔경 협곡, 소백산·월악산 능선 고도를 살펴보세요.',
-        byeonsan: '채석강·적벽강 해식절벽과 내변산 의상봉·직소폭포, 부안호의 높낮이를 살펴보세요.'
+        byeonsan: '채석강·적벽강 해식절벽과 내변산 의상봉·직소폭포, 부안호의 높낮이를 살펴보세요.',
+        ulleung: '울릉도 성인봉(984m)·나리분지 칼데라와 독도 동도·서도의 화산 지형 고도를 살펴보세요.'
       };
       styleLead.textContent = styleMap[r.id] || styleMap.jeju;
     }
@@ -1906,7 +1977,8 @@
         gangneung: '예: 나만의 강릉·설악 장소',
         yeongam: '예: 나만의 영암 서킷 포인트',
         danyang: '예: 나만의 충주호·단양 전망 포인트',
-        byeonsan: '예: 나만의 변산반도 낙조·트레킹 포인트'
+        byeonsan: '예: 나만의 변산반도 낙조·트레킹 포인트',
+        ulleung: '예: 나만의 울릉도·독도 전망 포인트'
       };
       customName.placeholder = placeholderMap[r.id] || '예: 나만의 장소';
     }
@@ -3034,6 +3106,40 @@
         heightData,
         textures: { natural, elevation, normal, roughness }
       };
+    } else if (regionId === 'ulleung') {
+      if (typeof window.createUlleungAssets !== 'function') {
+        throw new Error('울릉도·독도 3D 에셋 생성기를 찾을 수 없습니다.');
+      }
+      const { heightCanvas, naturalCanvas, elevationCanvas, normalCanvas, roughnessCanvas } = window.createUlleungAssets();
+      const hCtx = heightCanvas.getContext('2d', { willReadFrequently: true });
+      const heightData = {
+        width: heightCanvas.width,
+        height: heightCanvas.height,
+        pixels: hCtx.getImageData(0, 0, heightCanvas.width, heightCanvas.height).data
+      };
+
+      const natural = new THREE.CanvasTexture(naturalCanvas);
+      natural.encoding = THREE.sRGBEncoding;
+      natural.anisotropy = maxAniso;
+
+      const elevation = new THREE.CanvasTexture(elevationCanvas);
+      elevation.encoding = THREE.sRGBEncoding;
+      elevation.anisotropy = maxAniso;
+
+      let normal, roughness;
+      if (normalCanvas) {
+        normal = new THREE.CanvasTexture(normalCanvas);
+        normal.anisotropy = maxAniso;
+      }
+      if (roughnessCanvas) {
+        roughness = new THREE.CanvasTexture(roughnessCanvas);
+        roughness.anisotropy = maxAniso;
+      }
+
+      regionCaches.ulleung = {
+        heightData,
+        textures: { natural, elevation, normal, roughness }
+      };
     }
 
     return regionCaches[regionId];
@@ -3072,23 +3178,22 @@
     });
     shape.closePath();
 
-    const baseDepth = currentRegionId === 'haeundae'
-      ? 0.52
-      : (currentRegionId === 'yeongam'
-        ? 0.50
-        : (currentRegionId === 'danyang'
-          ? 0.68
-          : (currentRegionId === 'byeonsan'
-            ? 0.58
-            : (currentRegionId === 'incheon' ? 0.72 : 1.45))));
+    const baseDepth = ({
+      haeundae: 0.52,
+      yeongam: 0.50,
+      danyang: 0.68,
+      byeonsan: 0.58,
+      ulleung: 0.56,
+      incheon: 0.72
+    })[currentRegionId] || 1.45;
     const geometry = new THREE.ExtrudeGeometry(shape, { depth: baseDepth, bevelEnabled: false, steps: 1 });
     geometry.rotateX(Math.PI / 2);
     const isCoastalUrban = currentRegionId === 'haeundae' || currentRegionId === 'incheon' || currentRegionId === 'yeongam';
-    const sideColor = currentRegionId === 'danyang' || currentRegionId === 'byeonsan'
-      ? 0x252e31
+    const sideColor = currentRegionId === 'danyang' || currentRegionId === 'byeonsan' || currentRegionId === 'ulleung'
+      ? 0x222c33
       : (isCoastalUrban ? 0x262d2c : 0x363a38);
-    const topColor = currentRegionId === 'danyang' || currentRegionId === 'byeonsan'
-      ? 0x313c40
+    const topColor = currentRegionId === 'danyang' || currentRegionId === 'byeonsan' || currentRegionId === 'ulleung'
+      ? 0x2c3940
       : (isCoastalUrban ? 0x323b39 : 0x48504c);
     baseMesh = new THREE.Mesh(geometry, [
       new THREE.MeshStandardMaterial({ color: sideColor, roughness: 0.9, metalness: 0.05 }), // geological plinth cliff
@@ -3226,6 +3331,7 @@
     if (currentRegionId === 'yeongam') buildYeongamCircuit();
     if (currentRegionId === 'danyang') buildDanyangLandmarks();
     if (currentRegionId === 'byeonsan') buildByeonsanLandmarks();
+    if (currentRegionId === 'ulleung') buildUlleungLandmarks();
     if (state.elevationProfileOpen) updateElevationProfile();
     else restoreTerrainFromVerticalSlice();
   }
@@ -3843,6 +3949,7 @@
     buildYeongamCircuit();
     buildDanyangLandmarks();
     buildByeonsanLandmarks();
+    buildUlleungLandmarks();
     syncMarkers();
     resetWeatherBounds();
     if (state.elevationProfileOpen) updateElevationProfile();
@@ -7499,6 +7606,534 @@
     scene.add(byeonsanLandmarksGroup);
   }
 
+  function buildUlleungLandmarks() {
+    if (ulleungLandmarksGroup) {
+      disposeObject(ulleungLandmarksGroup);
+      ulleungLandmarksGroup = null;
+    }
+    if (ulleungTextures.length > 0) {
+      ulleungTextures.forEach((t) => t && t.dispose && t.dispose());
+      ulleungTextures = [];
+    }
+    ulleungFerry = null;
+    ulleungFerryCurve = null;
+    ulleungFlagMesh = null;
+    ulleungDokdoBeacon = null;
+    if (currentRegionId !== 'ulleung') return;
+
+    ulleungLandmarksGroup = new THREE.Group();
+    ulleungLandmarksGroup.name = 'ulleung-landmarks';
+
+    function registerTex(canvas, rx, ry) {
+      const tex = new THREE.CanvasTexture(canvas);
+      if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      if (rx || ry) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(rx || 1, ry || 1);
+      }
+      tex.anisotropy = Math.min(8, renderer ? renderer.capabilities.getMaxAnisotropy() : 4);
+      ulleungTextures.push(tex);
+      return tex;
+    }
+
+    // Procedural Korean Taegeukgi flag CanvasTexture for Dokdo Dongdo
+    const flagCanvas = document.createElement('canvas');
+    flagCanvas.width = 180;
+    flagCanvas.height = 120;
+    const fc = flagCanvas.getContext('2d');
+    fc.fillStyle = '#f8fafc';
+    fc.fillRect(0, 0, 180, 120);
+    // Taegeuk circle
+    fc.save();
+    fc.translate(90, 60);
+    fc.rotate(-0.58);
+    fc.fillStyle = '#cd2e3a';
+    fc.beginPath(); fc.arc(0, 0, 28, Math.PI, 0); fc.fill();
+    fc.fillStyle = '#0047a0';
+    fc.beginPath(); fc.arc(0, 0, 28, 0, Math.PI); fc.fill();
+    fc.fillStyle = '#cd2e3a';
+    fc.beginPath(); fc.arc(-14, 0, 14, 0, Math.PI * 2); fc.fill();
+    fc.fillStyle = '#0047a0';
+    fc.beginPath(); fc.arc(14, 0, 14, 0, Math.PI * 2); fc.fill();
+    fc.restore();
+    // Four trigrams (simplified crisp black bars)
+    fc.fillStyle = '#111827';
+    [[34, 24, -0.58], [146, 24, 0.58], [34, 96, 0.58], [146, 96, -0.58]].forEach(([tx, ty, rot]) => {
+      fc.save();
+      fc.translate(tx, ty);
+      fc.rotate(rot);
+      fc.fillRect(-14, -9, 28, 4);
+      fc.fillRect(-14, -2, 28, 4);
+      fc.fillRect(-14, 5, 28, 4);
+      fc.restore();
+    });
+    const flagTex = registerTex(flagCanvas);
+
+    // Procedural Dokdo inset sea-chart label badge CanvasTexture
+    const badgeCanvas = document.createElement('canvas');
+    badgeCanvas.width = 512;
+    badgeCanvas.height = 112;
+    const bc = badgeCanvas.getContext('2d');
+    bc.fillStyle = 'rgba(12, 48, 82, 0.80)';
+    bc.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+    bc.lineWidth = 4;
+    bc.beginPath();
+    bc.roundRect ? bc.roundRect(8, 8, 496, 96, 18) : bc.rect(8, 8, 496, 96);
+    bc.fill();
+    bc.stroke();
+    bc.fillStyle = '#f0f9ff';
+    bc.font = 'bold 34px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+    bc.textAlign = 'center';
+    bc.fillText('독도 (동도 · 서도) 축척 인셋', 256, 52);
+    bc.fillStyle = '#bae6fd';
+    bc.font = '600 22px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+    bc.fillText('실제 위치: 울릉도 동남동 87.4km · 37.24°N 131.87°E', 256, 86);
+    const badgeTex = registerTex(badgeCanvas);
+
+    // Procedural Helipad texture for Dokdo Dongdo
+    const heliCanvas = document.createElement('canvas');
+    heliCanvas.width = 128;
+    heliCanvas.height = 128;
+    const hc = heliCanvas.getContext('2d');
+    hc.fillStyle = '#334155';
+    hc.beginPath(); hc.arc(64, 64, 60, 0, Math.PI * 2); hc.fill();
+    hc.strokeStyle = '#facc15';
+    hc.lineWidth = 6;
+    hc.beginPath(); hc.arc(64, 64, 48, 0, Math.PI * 2); hc.stroke();
+    hc.fillStyle = '#f8fafc';
+    hc.fillRect(42, 34, 12, 60);
+    hc.fillRect(74, 34, 12, 60);
+    hc.fillRect(42, 58, 44, 12);
+    const heliTex = registerTex(heliCanvas);
+
+    // Volcanic basalt strata CanvasTexture for Dokdo sea stacks & Ulleungdo cliffs
+    const basaltCanvas = document.createElement('canvas');
+    basaltCanvas.width = 256;
+    basaltCanvas.height = 256;
+    const rockCtx = basaltCanvas.getContext('2d');
+    rockCtx.fillStyle = '#47433e';
+    rockCtx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 4) {
+      const band = Math.sin(y * 0.25) * 14 + Math.cos(y * 0.62) * 8;
+      const r = Math.max(30, Math.min(180, Math.round(86 + band)));
+      const g = Math.max(28, Math.min(170, Math.round(78 + band * 0.9)));
+      const b = Math.max(24, Math.min(160, Math.round(70 + band * 0.85)));
+      rockCtx.fillStyle = `rgb(${r},${g},${b})`;
+      rockCtx.fillRect(0, y, 256, 4);
+      if (y % 20 === 0) {
+        rockCtx.fillStyle = 'rgba(20,18,16,0.45)';
+        rockCtx.fillRect(0, y, 256, 2);
+      }
+    }
+    const basaltTex = registerTex(basaltCanvas, 1, 1);
+
+    const basaltMat = new THREE.MeshStandardMaterial({ color: 0xbcb3a6, map: basaltTex, roughness: 0.90, metalness: 0.05 });
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0xc2cbd4, roughness: 0.78, metalness: 0.06 });
+    const darkConcreteMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.84, metalness: 0.08 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5032, roughness: 0.84, metalness: 0.04 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.40, metalness: 0.14 });
+    const navyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.48, metalness: 0.20 });
+    const blueRoofMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.46, metalness: 0.22 });
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.46, metalness: 0.16 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.34, metalness: 0.58 });
+    const foamMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false });
+    const beaconMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.85, roughness: 0.20 });
+    regionalEmissiveMaterials.push({ mat: beaconMat, dayInt: 0.65, nightInt: 2.8 });
+
+    const oceanY = getOceanSurfaceY();
+
+    // -------------------------------------------------------------------------
+    // 1. Dokdo (독도 동도·서도) Geological Plinths, Surf Rings & Inset Frame
+    // -------------------------------------------------------------------------
+    {
+      const seodoShape = new THREE.Shape();
+      (window.DOKDO_SEODO_OUTLINE || []).forEach(([lng, lat], idx) => {
+        const p = worldPosition(lat, lng);
+        if (idx === 0) seodoShape.moveTo(p.x, p.z);
+        else seodoShape.lineTo(p.x, p.z);
+      });
+      if (window.DOKDO_SEODO_OUTLINE && window.DOKDO_SEODO_OUTLINE.length) {
+        seodoShape.closePath();
+        const sg = new THREE.ExtrudeGeometry(seodoShape, { depth: 0.48, bevelEnabled: false, steps: 1 });
+        sg.rotateX(Math.PI / 2);
+        const sm = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x3b352f, roughness: 0.94 }));
+        sm.position.y = -0.18;
+        ulleungLandmarksGroup.add(sm);
+      }
+
+      const dongdoShape = new THREE.Shape();
+      (window.DOKDO_DONGDO_OUTLINE || []).forEach(([lng, lat], idx) => {
+        const p = worldPosition(lat, lng);
+        if (idx === 0) dongdoShape.moveTo(p.x, p.z);
+        else dongdoShape.lineTo(p.x, p.z);
+      });
+      if (window.DOKDO_DONGDO_OUTLINE && window.DOKDO_DONGDO_OUTLINE.length) {
+        dongdoShape.closePath();
+        const dg = new THREE.ExtrudeGeometry(dongdoShape, { depth: 0.48, bevelEnabled: false, steps: 1 });
+        dg.rotateX(Math.PI / 2);
+        const dm = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: 0x3b352f, roughness: 0.94 }));
+        dm.position.y = -0.18;
+        ulleungLandmarksGroup.add(dm);
+      }
+
+      // Soft dashed ocean inset ring framing Dokdo
+      const dCenter = worldPosition(37.4620, 131.0105);
+      const insetPts = [];
+      for (let i = 0; i <= 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        insetPts.push(new THREE.Vector3(dCenter.x + Math.cos(a) * 10.6, oceanY + 0.08, dCenter.z + Math.sin(a) * 8.2));
+      }
+      const insetLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(insetPts),
+        new THREE.LineDashedMaterial({ color: 0xbae6fd, dashSize: 0.9, gapSize: 0.65, transparent: true, opacity: 0.78 })
+      );
+      if (typeof insetLine.computeLineDistances === 'function') insetLine.computeLineDistances();
+      ulleungLandmarksGroup.add(insetLine);
+
+      // Sea-chart badge plate tucked cleanly below Dokdo inset, well clear of right toolbar
+      const badgeMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(14.8, 3.24),
+        new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+      );
+      badgeMesh.rotation.x = -Math.PI / 2;
+      badgeMesh.position.set(dCenter.x - 1.2, oceanY + 0.14, dCenter.z + 9.8);
+      ulleungLandmarksGroup.add(badgeMesh);
+
+      // Surf rings around Dongdo & Seodo
+      [[37.4638, 130.9995, 3.8], [37.4600, 131.0205, 4.1]].forEach(([lat, lng, rad]) => {
+        const p = worldPosition(lat, lng);
+        const surf = new THREE.Mesh(new THREE.RingGeometry(rad * 0.80, rad, 28), foamMat);
+        surf.rotation.x = -Math.PI / 2;
+        surf.position.set(p.x, oceanY + 0.04, p.z);
+        ulleungLandmarksGroup.add(surf);
+      });
+
+      // Dongdo (동도) Landmarks: Lighthouse, Helipad, Guard Barracks, Dock Pier, Taegeukgi Flag
+      const ddTop = worldPosition(37.4600, 131.0205);
+      const ddY = surfaceHeight(37.4600, 131.0205);
+
+      // Dokdo Lighthouse (독도 등대)
+      const lhGroup = new THREE.Group();
+      lhGroup.position.set(ddTop.x + 0.55, ddY - 0.12, ddTop.z - 0.25);
+      const lhBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.34, 0.85), whiteMat);
+      lhBase.position.y = 0.17;
+      lhBase.castShadow = true;
+      const lhTower = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 1.45, 10), whiteMat);
+      lhTower.position.y = 0.98;
+      lhTower.castShadow = true;
+      const lhGallery = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.09, 10), darkConcreteMat);
+      lhGallery.position.y = 1.66;
+      const lhLantern = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), beaconMat);
+      lhLantern.position.y = 1.84;
+      const lhCap = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.22, 10), redMat);
+      lhCap.position.y = 2.02;
+      lhGroup.add(lhBase, lhTower, lhGallery, lhLantern, lhCap);
+      ulleungLandmarksGroup.add(lhGroup);
+      ulleungDokdoBeacon = lhLantern;
+
+      // Dokdo Helipad (동도 헬기장)
+      const hPos = worldPosition(37.4638, 131.0195);
+      const hY = surfaceHeight(37.4638, 131.0195);
+      const heliPad = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.68, 0.72, 0.10, 18),
+        new THREE.MeshStandardMaterial({ map: heliTex, roughness: 0.72 })
+      );
+      heliPad.position.set(hPos.x, hY + 0.04, hPos.z);
+      ulleungLandmarksGroup.add(heliPad);
+
+      // Dokdo Guard Barracks & Observatory Deck (경비대 막사)
+      const gbPos = worldPosition(37.4582, 131.0222);
+      const gbY = surfaceHeight(37.4582, 131.0222);
+      const gb = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.30, 0.56), whiteMat);
+      gb.position.set(gbPos.x, gbY + 0.12, gbPos.z);
+      gb.rotation.y = 0.28;
+      gb.castShadow = true;
+      const gbRoof = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.62), blueRoofMat);
+      gbRoof.position.set(gbPos.x, gbY + 0.30, gbPos.z);
+      gbRoof.rotation.y = 0.28;
+      ulleungLandmarksGroup.add(gb, gbRoof);
+
+      // Taegeukgi Flagpole on Dongdo crest (태극기 게양대)
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.038, 1.55, 6), steelMat);
+      pole.position.set(ddTop.x - 0.52, ddY + 0.65, ddTop.z + 0.30);
+      const flagGeo = new THREE.PlaneGeometry(0.88, 0.58, 6, 2);
+      flagGeo.translate(0.44, 0, 0);
+      const flagMat = new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.72 });
+      const flagMesh = new THREE.Mesh(flagGeo, flagMat);
+      flagMesh.position.set(ddTop.x - 0.52, ddY + 1.18, ddTop.z + 0.30);
+      ulleungLandmarksGroup.add(pole, flagMesh);
+      ulleungFlagMesh = flagMesh;
+
+      // Dongdo Passenger Ferry Pier / Dock (동도 접안시설 선착장)
+      const dkPos = worldPosition(37.4565, 131.0138);
+      const dockGroup = new THREE.Group();
+      dockGroup.position.set(dkPos.x, oceanY, dkPos.z);
+      dockGroup.rotation.y = -0.35;
+      const mainApron = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.28, 0.82), concreteMat);
+      mainApron.position.set(-0.35, 0.14, 0);
+      mainApron.castShadow = true;
+      const breakwater = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.30, 0.26), darkConcreteMat);
+      breakwater.position.set(-0.92, 0.15, 0.52);
+      breakwater.rotation.y = 0.45;
+      dockGroup.add(mainApron, breakwater);
+      ulleungLandmarksGroup.add(dockGroup);
+
+      // Seodo (서도) Fishermen's Lodge (어민숙소) & rugged summit spire (대한봉)
+      const sdLodge = worldPosition(37.4582, 131.0046);
+      const sdLodgeY = surfaceHeight(37.4582, 131.0046);
+      const lodge = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.26, 0.44), whiteMat);
+      lodge.position.set(sdLodge.x, Math.max(oceanY + 0.20, sdLodgeY + 0.10), sdLodge.z);
+      lodge.rotation.y = -0.25;
+      const lodgeRoof = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.08, 0.50), blueRoofMat);
+      lodgeRoof.position.set(sdLodge.x, Math.max(oceanY + 0.36, sdLodgeY + 0.26), sdLodge.z);
+      lodgeRoof.rotation.y = -0.25;
+      ulleungLandmarksGroup.add(lodge, lodgeRoof);
+
+      // Sculpted volcanic sea stacks around Dokdo (독립문바위, 삼형제굴바위, 촛대바위)
+      [
+        [37.4550, 131.0322, 0.42, 0.65, 1.45, 0.3],
+        [37.4778, 131.0072, 0.36, 0.58, 1.28, -0.4],
+        [37.4488, 131.0102, 0.26, 0.44, 0.96, 0.7]
+      ].forEach(([lat, lng, rT, rB, h, ry]) => {
+        const sp = worldPosition(lat, lng);
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(rT, rB, h, 6), basaltMat);
+        stack.position.set(sp.x, oceanY + h * 0.42, sp.z);
+        stack.rotation.set(0.05, ry, -0.06);
+        stack.castShadow = true;
+        ulleungLandmarksGroup.add(stack);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Dodong & Jeodong Ports (도동항·저동항), Chotdaebawi & Haengnam Walk
+    // -------------------------------------------------------------------------
+    {
+      const ddPort = worldPosition(37.4828, 130.9165);
+      const ddGrp = new THREE.Group();
+      ddGrp.position.set(ddPort.x, oceanY, ddPort.z);
+      const pierA = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.24, 0.28), concreteMat);
+      pierA.position.set(0.55, 0.12, -0.25);
+      pierA.rotation.y = 0.22;
+      pierA.castShadow = true;
+      const pierB = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.24, 0.28), concreteMat);
+      pierB.position.set(0.45, 0.12, 0.65);
+      pierB.rotation.y = -0.35;
+      pierB.castShadow = true;
+      ddGrp.add(pierA, pierB);
+      // Red & White harbor entry lighthouses
+      [
+        { x: 1.38, z: -0.06, mat: redMat },
+        { x: 1.18, z: 0.42, mat: whiteMat }
+      ].forEach((lh) => {
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.56, 8), lh.mat);
+        cyl.position.set(lh.x, 0.50, lh.z);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), beaconMat);
+        cap.position.set(lh.x, 0.82, lh.z);
+        ddGrp.add(cyl, cap);
+      });
+      // Ferry terminal building & moored squid-fishing boats
+      const term = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.34, 0.48), whiteMat);
+      term.position.set(-0.45, 0.30, 0.16);
+      const termRoof = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.09, 0.56), blueRoofMat);
+      termRoof.position.set(-0.45, 0.50, 0.16);
+      ddGrp.add(term, termRoof);
+      [[0.40, 0.15, 0.32], [0.75, 0.28, -0.18], [0.15, 0.34, 0.12]].forEach(([bx, bz, bry]) => {
+        const b = new THREE.Group();
+        b.position.set(bx, 0.05, bz);
+        b.rotation.y = bry;
+        b.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.13), whiteMat));
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.10), blueRoofMat);
+        cb.position.set(0.04, 0.08, 0);
+        b.add(cb);
+        ddGrp.add(b);
+      });
+      ulleungLandmarksGroup.add(ddGrp);
+
+      // Jeodong Port (저동항) breakwater & Chotdaebawi (촛대바위) sea spire
+      const jdPort = worldPosition(37.4982, 130.9240);
+      const jdGrp = new THREE.Group();
+      jdGrp.position.set(jdPort.x, oceanY, jdPort.z);
+      const jPier = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.22, 0.26), concreteMat);
+      jPier.position.set(0.55, 0.11, 0.05);
+      jPier.rotation.y = -0.18;
+      jdGrp.add(jPier);
+      const chotdae = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.28, 1.38, 6), basaltMat);
+      chotdae.position.set(0.88, 0.65, -0.68);
+      chotdae.castShadow = true;
+      jdGrp.add(chotdae);
+      ulleungLandmarksGroup.add(jdGrp);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Gwaneumdo Bridge (관음도 연도교), Samseonam (삼선암) & Daepunggam Lighthouse
+    // -------------------------------------------------------------------------
+    {
+      const gStart = worldPosition(37.5305, 130.9135);
+      const gEnd = worldPosition(37.5340, 130.9205);
+      const gdx = gEnd.x - gStart.x;
+      const gdz = gEnd.z - gStart.z;
+      const gLen = Math.hypot(gdx, gdz);
+      const bridgeGrp = new THREE.Group();
+      bridgeGrp.position.set((gStart.x + gEnd.x) * 0.5, oceanY + 0.52, (gStart.z + gEnd.z) * 0.5);
+      bridgeGrp.rotation.y = Math.atan2(gdx, gdz);
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, gLen * 1.05), steelMat);
+      deck.castShadow = true;
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.92, 0.12), whiteMat);
+      pylon.position.set(0, 0.36, 0);
+      bridgeGrp.add(deck, pylon);
+      ulleungLandmarksGroup.add(bridgeGrp);
+
+      // Samseonam (삼선암) trio of basalt sea spires
+      const smPos = worldPosition(37.5512, 130.8910);
+      const smGrp = new THREE.Group();
+      smGrp.position.set(smPos.x, oceanY, smPos.z);
+      [[-0.36, 0.05, 1.35, 0.16], [0.02, -0.10, 1.62, 0.19], [0.38, 0.08, 1.18, 0.14]].forEach(([sx, sz, h, r]) => {
+        const rock = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.58, r * 1.32, h, 6), basaltMat);
+        rock.position.set(sx, h * 0.45, sz);
+        rock.castShadow = true;
+        smGrp.add(rock);
+      });
+      ulleungLandmarksGroup.add(smGrp);
+
+      // Taeha Daepunggam (태하향목령) coastal lighthouse on western cliff
+      const dpPos = worldPosition(37.5235, 130.8180);
+      const dpY = surfaceHeight(37.5235, 130.8180);
+      const dpCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.15, 0.95, 8), whiteMat);
+      dpCyl.position.set(dpPos.x, dpY + 0.46, dpPos.z);
+      const dpTop = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), beaconMat);
+      dpTop.position.set(dpPos.x, dpY + 0.96, dpPos.z);
+      ulleungLandmarksGroup.add(dpCyl, dpTop);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Nari Basin Heritage Cottages (나리분지 투막집·너와집) & Seonginbong Marker
+    // -------------------------------------------------------------------------
+    {
+      const nrPos = worldPosition(37.5168, 130.8698);
+      const nrY = surfaceHeight(37.5168, 130.8698);
+      const nrGrp = new THREE.Group();
+      nrGrp.position.set(nrPos.x, nrY, nrPos.z);
+      const thatchRoofMat = new THREE.MeshStandardMaterial({ color: 0x4b3826, roughness: 0.94, metalness: 0.0 });
+      [[-0.75, -0.25, 0.15], [0.15, -0.35, -0.10], [0.78, 0.18, 0.25], [-0.15, 0.35, -0.22]].forEach(([hx, hz, bry]) => {
+        const house = new THREE.Group();
+        house.position.set(hx, 0, hz);
+        house.rotation.y = bry;
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.34), woodMat);
+        wall.position.y = 0.11;
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.22, 4), thatchRoofMat);
+        roof.position.y = 0.32;
+        roof.rotation.y = Math.PI / 4;
+        house.add(wall, roof);
+        nrGrp.add(house);
+      });
+      ulleungLandmarksGroup.add(nrGrp);
+
+      // Seonginbong summit wooden observation deck & marker stele (984m)
+      const sbPos = worldPosition(37.5005, 130.8690);
+      const sbY = surfaceHeight(37.5005, 130.8690);
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 0.76), woodMat);
+      deck.position.set(sbPos.x, sbY + 0.04, sbPos.z);
+      const stele = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.12), darkConcreteMat);
+      stele.position.set(sbPos.x, sbY + 0.28, sbPos.z);
+      ulleungLandmarksGroup.add(deck, stele);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. East Sea Ferry Route (울릉도 도동/저동항 ↔ 독도 87.4km) & Animated Ferry
+    // -------------------------------------------------------------------------
+    {
+      const p0 = worldPosition(37.4828, 130.9225);
+      const pMid = worldPosition(37.4695, 130.9660);
+      const p1 = worldPosition(37.4565, 131.0095);
+      ulleungFerryCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(p0.x, oceanY + 0.12, p0.z),
+        new THREE.Vector3(pMid.x, oceanY + 0.12, pMid.z - 2.6),
+        new THREE.Vector3(p1.x, oceanY + 0.12, p1.z)
+      );
+      const routePts = ulleungFerryCurve.getPoints(48);
+      const routeLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(routePts),
+        new THREE.LineDashedMaterial({ color: 0xfef3c7, dashSize: 0.75, gapSize: 0.55, transparent: true, opacity: 0.85 })
+      );
+      if (typeof routeLine.computeLineDistances === 'function') routeLine.computeLineDistances();
+      ulleungLandmarksGroup.add(routeLine);
+
+      const ferry = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.20, 1.38), whiteMat);
+      hull.position.y = 0.10;
+      hull.castShadow = true;
+      const bow = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.52, 4), whiteMat);
+      bow.rotation.x = Math.PI / 2;
+      bow.rotation.z = Math.PI / 4;
+      bow.scale.set(0.88, 1.0, 0.48);
+      bow.position.set(0, 0.12, 0.82);
+      const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.88), navyMat);
+      upperDeck.position.set(0, 0.28, -0.06);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.34), whiteMat);
+      bridge.position.set(0, 0.44, 0.16);
+      const wake = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 2.2), foamMat);
+      wake.rotation.x = -Math.PI / 2;
+      wake.position.set(0, -0.05, -1.65);
+      ferry.add(hull, bow, upperDeck, bridge, wake);
+      ulleungLandmarksGroup.add(ferry);
+      ulleungFerry = ferry;
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. Instanced Primeval Ulleungdo Forest (Deep Pines, Camellia & Autumn Maples)
+    // -------------------------------------------------------------------------
+    {
+      const groveCoords = [
+        [37.506, 130.868], [37.502, 130.881], [37.498, 130.858], [37.510, 130.848],
+        [37.518, 130.852], [37.526, 130.864], [37.528, 130.882], [37.521, 130.892],
+        [37.512, 130.896], [37.504, 130.896], [37.492, 130.884], [37.486, 130.870],
+        [37.482, 130.854], [37.479, 130.839], [37.488, 130.830], [37.498, 130.826],
+        [37.511, 130.824], [37.520, 130.836], [37.530, 130.846], [37.533, 130.870],
+        [37.534, 130.892], [37.516, 130.941], [37.512, 130.941], [37.534, 130.922],
+        [37.494, 130.868], [37.490, 130.896], [37.508, 130.884], [37.476, 130.874]
+      ];
+      const tGeo = new THREE.CylinderGeometry(0.032, 0.048, 0.30, 6);
+      const cGeo = new THREE.DodecahedronGeometry(0.28, 0);
+      const tMat = new THREE.MeshStandardMaterial({ color: 0x52392b, roughness: 0.92 });
+      const cMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, flatShading: true });
+      const tInst = new THREE.InstancedMesh(tGeo, tMat, groveCoords.length);
+      const cInst = new THREE.InstancedMesh(cGeo, cMat, groveCoords.length);
+      cInst.castShadow = true;
+      const _dummy = new THREE.Object3D();
+      const _col = new THREE.Color();
+      const palette = [0x17422a, 0x1e5234, 0x28633e, 0x9c3622, 0xb2731e];
+
+      groveCoords.forEach(([lat, lng], idx) => {
+        const p = worldPosition(lat, lng);
+        const y = surfaceHeight(lat, lng);
+        const s = 0.92 + ((idx * 23) % 8) * 0.055;
+        _dummy.position.set(p.x, y + 0.14 * s, p.z);
+        _dummy.rotation.set(0, idx * 1.15, 0);
+        _dummy.scale.set(s, s, s);
+        _dummy.updateMatrix();
+        tInst.setMatrixAt(idx, _dummy.matrix);
+
+        _dummy.position.set(p.x, y + 0.38 * s, p.z);
+        _dummy.scale.set(s * 1.08, s * 0.94, s * 1.08);
+        _dummy.updateMatrix();
+        cInst.setMatrixAt(idx, _dummy.matrix);
+        _col.setHex(idx % 5 === 0 ? palette[3] : (idx % 7 === 0 ? palette[4] : palette[idx % 3]));
+        if (typeof _col.convertSRGBToLinear === 'function') _col.convertSRGBToLinear();
+        cInst.setColorAt(idx, _col);
+      });
+      tInst.instanceMatrix.needsUpdate = true;
+      cInst.instanceMatrix.needsUpdate = true;
+      if (cInst.instanceColor) cInst.instanceColor.needsUpdate = true;
+      tInst.frustumCulled = false;
+      cInst.frustumCulled = false;
+      ulleungLandmarksGroup.add(tInst, cInst);
+    }
+
+    scene.add(ulleungLandmarksGroup);
+  }
+
   function buildHaeundaeLandmarks() {
     if (haeundaeLandmarksGroup) {
       disposeObject(haeundaeLandmarksGroup);
@@ -10215,6 +10850,21 @@
         for (let i = 0; i < byeonsanTurbineRotors.length; i++) {
           byeonsanTurbineRotors[i].rotation.x += delta * 1.15;
         }
+      }
+      if (ulleungFerry && ulleungFerryCurve) {
+        ulleungFerryPhase = (ulleungFerryPhase + delta * 0.045) % 1;
+        const t = 0.08 + 0.84 * (0.5 - 0.5 * Math.cos(ulleungFerryPhase * Math.PI * 2));
+        const forward = Math.sin(ulleungFerryPhase * Math.PI * 2) >= 0;
+        const fPos = ulleungFerryCurve.getPointAt(t);
+        const fNext = ulleungFerryCurve.getPointAt(Math.max(0, Math.min(1, t + (forward ? 0.012 : -0.012))));
+        ulleungFerry.position.set(fPos.x, fPos.y + Math.sin(safeTime * 2.2) * 0.025, fPos.z);
+        ulleungFerry.lookAt(fNext.x, fNext.y, fNext.z);
+      }
+      if (ulleungFlagMesh) {
+        ulleungFlagMesh.rotation.y = Math.sin(safeTime * 3.1) * 0.14;
+      }
+      if (ulleungDokdoBeacon) {
+        ulleungDokdoBeacon.scale.setScalar(0.95 + Math.sin(safeTime * 3.6) * 0.08);
       }
       if (!droneMode) controls.update();
       if (state.elevationProfileOpen && state.verticalSliceMode && activeSlicePlane) {

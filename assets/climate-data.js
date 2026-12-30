@@ -152,6 +152,27 @@
         { month: 11, label: '11월', avgTempC: 8.6, minTempC: 3.9, maxTempC: 13.9, precipMm: 52.8, sunshineHrs: 152, humidityPct: 72, seaTempC: 13.0, windMs: 2.6 },
         { month: 12, label: '12월', avgTempC: 2.1, minTempC: -2.0, maxTempC: 6.6, precipMm: 38.4, sunshineHrs: 138, humidityPct: 72, seaTempC: 8.4, windMs: 3.0 }
       ]
+    },
+    ulleung: {
+      regionId: 'ulleung',
+      stationName: '울릉도·독도 (기상청 115)',
+      climateType: '동해 해양성 · 다설 산악 기후',
+      bestSeason: '5–6월 · 9–10월 (청정 동해·성인봉 산행·독도 입도)',
+      note: '동해 난류의 영향으로 겨울이 온화하지만 북서풍 해기차로 국내 대표 다설지를 이루며, 5~6월과 가을철 맑은 시정으로 독도 접안과 해안 트레킹 최적기입니다.',
+      monthly: [
+        { month: 1, label: '1월', avgTempC: 1.7, minTempC: -0.7, maxTempC: 4.5, precipMm: 117.4, sunshineHrs: 102, humidityPct: 68, seaTempC: 11.4, windMs: 4.6 },
+        { month: 2, label: '2월', avgTempC: 2.5, minTempC: -0.1, maxTempC: 5.5, precipMm: 91.3, sunshineHrs: 126, humidityPct: 67, seaTempC: 10.6, windMs: 4.3 },
+        { month: 3, label: '3월', avgTempC: 6.1, minTempC: 2.9, maxTempC: 9.8, precipMm: 76.4, sunshineHrs: 178, humidityPct: 65, seaTempC: 11.2, windMs: 3.8 },
+        { month: 4, label: '4월', avgTempC: 11.4, minTempC: 7.9, maxTempC: 15.6, precipMm: 97.8, sunshineHrs: 204, humidityPct: 67, seaTempC: 13.5, windMs: 3.4 },
+        { month: 5, label: '5월', avgTempC: 16.2, minTempC: 12.6, maxTempC: 20.5, precipMm: 108.5, sunshineHrs: 222, humidityPct: 71, seaTempC: 16.8, windMs: 3.0 },
+        { month: 6, label: '6월', avgTempC: 19.8, minTempC: 16.6, maxTempC: 23.6, precipMm: 128.4, sunshineHrs: 184, humidityPct: 80, seaTempC: 20.4, windMs: 2.7 },
+        { month: 7, label: '7월', avgTempC: 23.2, minTempC: 20.4, maxTempC: 26.6, precipMm: 182.6, sunshineHrs: 154, humidityPct: 86, seaTempC: 23.6, windMs: 2.8 },
+        { month: 8, label: '8월', avgTempC: 24.4, minTempC: 21.6, maxTempC: 27.9, precipMm: 178.2, sunshineHrs: 176, humidityPct: 84, seaTempC: 25.4, windMs: 2.9 },
+        { month: 9, label: '9월', avgTempC: 20.3, minTempC: 17.6, maxTempC: 23.6, precipMm: 194.8, sunshineHrs: 158, humidityPct: 79, seaTempC: 23.2, windMs: 3.1 },
+        { month: 10, label: '10월', avgTempC: 15.6, minTempC: 12.8, maxTempC: 18.8, precipMm: 92.6, sunshineHrs: 172, humidityPct: 71, seaTempC: 19.8, windMs: 3.3 },
+        { month: 11, label: '11월', avgTempC: 10.2, minTempC: 7.4, maxTempC: 13.4, precipMm: 109.4, sunshineHrs: 128, humidityPct: 68, seaTempC: 16.2, windMs: 3.9 },
+        { month: 12, label: '12월', avgTempC: 4.5, minTempC: 1.9, maxTempC: 7.4, precipMm: 125.6, sunshineHrs: 100, humidityPct: 67, seaTempC: 13.2, windMs: 4.5 }
+      ]
     }
   };
 

@@ -39,6 +39,11 @@
       adaptive: { baseCols: 24, baseRows: 16, maxDepth: 4, errorTolM: 1.15, slopeTolM: 3.4, coastDepth: 4, oceanMarginCells: 2 },
       high:     { baseCols: 24, baseRows: 16, maxDepth: 4, errorTolM: 0.48, slopeTolM: 1.6, coastDepth: 4, oceanMarginCells: 3 },
       eco:      { baseCols: 16, baseRows: 12, maxDepth: 4, errorTolM: 3.6, slopeTolM: 9.5, coastDepth: 3, oceanMarginCells: 1 }
+    },
+    ulleung: {
+      adaptive: { baseCols: 28, baseRows: 18, maxDepth: 4, errorTolM: 2.2, slopeTolM: 6.2, coastDepth: 4, oceanMarginCells: 2 },
+      high:     { baseCols: 28, baseRows: 18, maxDepth: 4, errorTolM: 0.95, slopeTolM: 2.9, coastDepth: 4, oceanMarginCells: 3 },
+      eco:      { baseCols: 16, baseRows: 10, maxDepth: 4, errorTolM: 5.8, slopeTolM: 14.5, coastDepth: 3, oceanMarginCells: 1 }
     }
   };
 
